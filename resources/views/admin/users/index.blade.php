@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.app')
 
 @section('page-title', 'User Management')
 
@@ -283,6 +283,10 @@
                             <a href="{{ route('admin.users.show', $user) }}" class="btn btn-sm" title="View"
                                style="background:rgba(102,126,234,0.15);color:var(--primary);border-radius:6px;padding:5px 9px;">
                                 <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ route('admin.users.dashboard', $user) }}" class="btn btn-sm" title="View Dashboard"
+                               style="background:rgba(34,197,94,0.15);color:#22c55e;border-radius:6px;padding:5px 9px;">
+                                <i class="bi bi-display"></i>
                             </a>
                             <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm" title="Edit"
                                style="background:rgba(168,85,247,0.15);color:#a855f7;border-radius:6px;padding:5px 9px;">

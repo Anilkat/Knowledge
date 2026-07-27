@@ -68,7 +68,7 @@ class UserApprovalController extends Controller
     public function reject(Request $request, User $user)
     {
         $request->validate([
-            'reason' => 'required|string|max:500',
+            'reason' => 'nullable|string|max:500',
         ]);
 
         $user->update([

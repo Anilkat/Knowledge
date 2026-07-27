@@ -4,7 +4,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 style="font-weight: 700; color: #f1f5f9; margin: 0;">User Approvals</h1>
+        <!-- <h1 style="font-weight: 700; color: #f1f5f9; margin: 0;">User Approvals</h1> -->
         <p style="color: #94a3b8; margin: 5px 0 0 0;">Review and approve new member registrations</p>
     </div>
     <div style="display: flex; gap: 10px;">
@@ -110,37 +110,11 @@
                                     </td>
                                 </tr>
 
-                                <!-- Reject Modal -->
-                                <div class="modal fade" id="rejectModal{{ $user->id }}" tabindex="-1">
-                                    <div class="modal-dialog">
-                                        <div class="modal-content" style="background-color: rgba(15, 15, 26, 0.95); border: 1px solid rgba(99, 102, 241, 0.3);">
-                                            <div class="modal-header" style="border-bottom: 1px solid rgba(99, 102, 241, 0.3);">
-                                                <h5 class="modal-title" style="color: #f1f5f9;">Reject User Registration</h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
-                                            </div>
-                                            <form action="{{ route('admin.users.reject', $user) }}" method="POST">
-                                                @csrf
-                                                <div class="modal-body" style="padding: 20px;">
-                                                    <p style="color: #cbd5e1; margin-bottom: 15px;">
-                                                        Are you sure you want to reject <strong style="color: #e2e8f0;">{{ $user->name }}</strong>'s registration?
-                                                    </p>
-                                                    <label style="color: #cbd5e1; display: block; margin-bottom: 8px; font-weight: 500;">Rejection Reason (Optional)</label>
-                                                    <textarea name="reason" class="form-control" rows="4" placeholder="Explain why this registration is being rejected..." style="background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.3); color: #e2e8f0;"></textarea>
-                                                </div>
-                                                <div class="modal-footer" style="border-top: 1px solid rgba(99, 102, 241, 0.3);">
-                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                                    <button type="submit" class="btn btn-danger">Reject Registration</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
+
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-            </form>
-
             <!-- Pagination -->
             <div style="margin-top: 20px;">
                 {{ $pendingUsers->links() }}
@@ -157,6 +131,37 @@
             <p style="color: #94a3b8;">There are no pending user approvals at the moment.</p>
         </div>
     </div>
+@endif
+
+@if ($pendingUsers->count() > 0)
+    <!-- Modals outside of any positioned wrappers -->
+    @foreach ($pendingUsers as $user)
+        <!-- Reject Modal -->
+        <div class="modal fade" id="rejectModal{{ $user->id }}" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content" style="background-color: rgba(15, 15, 26, 0.95); border: 1px solid rgba(99, 102, 241, 0.3);">
+                    <div class="modal-header" style="border-bottom: 1px solid rgba(99, 102, 241, 0.3);">
+                        <h5 class="modal-title" style="color: #f1f5f9;">Reject User Registration</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+                    </div>
+                    <form action="{{ route('admin.users.reject', $user) }}" method="POST">
+                        @csrf
+                        <div class="modal-body" style="padding: 20px;">
+                            <p style="color: #cbd5e1; margin-bottom: 15px;">
+                                Are you sure you want to reject <strong style="color: #e2e8f0;">{{ $user->name }}</strong>'s registration?
+                            </p>
+                            <label style="color: #cbd5e1; display: block; margin-bottom: 8px; font-weight: 500;">Rejection Reason (Optional)</label>
+                            <textarea name="reason" class="form-control" rows="4" placeholder="Explain why this registration is being rejected..." style="background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.3); color: #e2e8f0;"></textarea>
+                        </div>
+                        <div class="modal-footer" style="border-top: 1px solid rgba(99, 102, 241, 0.3);">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-danger">Reject Registration</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endforeach
 @endif
 
 @endsection

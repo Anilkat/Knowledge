@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Smart Library') — Knowledge AI Library</title>
+    @php
+        $__pageTitle = $__env->yieldContent('title') ?: $__env->yieldContent('page-title');
+    @endphp
+    <title>{{ $__pageTitle ?: 'Smart Library' }} — Knowledge AI Library</title>
     <meta name="description" content="Hybrid AI-Based Recommendation and NLP Chatbot Framework for Smart Academic Libraries">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -32,6 +35,10 @@
             --border-subtle: rgba(255, 255, 255, 0.08);
             --border-glow: rgba(99, 102, 241, 0.4);
 
+            /* Aliases kept for compatibility with views migrated from layouts.admin */
+            --glass: var(--bg-glass);
+            --card-bg: var(--bg-card);
+
             --text-primary: #f1f5f9;
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
@@ -51,6 +58,10 @@
             --bg-glass: rgba(255, 255, 255, 0.7);
             --bg-input: rgba(0, 0, 0, 0.04);
             --border-subtle: rgba(0, 0, 0, 0.08);
+
+            /* Aliases kept for compatibility with views migrated from layouts.admin */
+            --glass: var(--bg-glass);
+            --card-bg: var(--bg-card);
             --text-primary: #1e293b;
             --text-secondary: #475569;
             --text-muted: #94a3b8;
@@ -159,6 +170,43 @@
 
         .nav-link i { font-size: 1.1rem; width: 22px; text-align: center; }
 
+        /* Collapsible sub-menus */
+        .nav-submenu {
+            display: none;
+            list-style: none;
+            padding: 2px 0 6px;
+            margin: 0;
+        }
+        .nav-submenu.show { display: block; }
+
+        .nav-submenu-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px 8px 40px;
+            border-radius: var(--radius-sm);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .nav-submenu-link:hover { color: var(--text-primary); background: var(--bg-glass); }
+        .nav-submenu-link.active {
+            color: var(--primary-light);
+            background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(6,214,160,0.06));
+        }
+        .nav-submenu-link i { font-size: 0.9rem; width: 18px; text-align: center; }
+
+        .nav-toggle { cursor: pointer; }
+        .nav-toggle-chevron {
+            margin-left: auto;
+            transition: transform 0.2s ease;
+            font-size: 0.75rem;
+            opacity: 0.7;
+        }
+        .nav-toggle-chevron.rotated { transform: rotate(90deg); }
+
         /* Main Content */
         .main-content {
             margin-left: var(--sidebar-width);
@@ -213,6 +261,72 @@
 
         .glass-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
         .glass-card .card-body { padding: 24px; }
+
+        /* Content card (migrated admin views) */
+        .content-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-card);
+            transition: all 0.3s ease;
+        }
+        .content-card:hover {
+            border-color: var(--border-glow);
+            box-shadow: var(--shadow-glow);
+        }
+
+        /* DataTable wrapper (migrated admin views) */
+        .datatable-wrapper {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+        .datatable-wrapper table { color: var(--text-primary); margin-bottom: 0; }
+        .datatable-wrapper thead th {
+            background: rgba(99, 102, 241, 0.15);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+        .datatable-wrapper tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            vertical-align: middle;
+        }
+        .datatable-wrapper tbody tr:last-child td { border-bottom: none; }
+        .datatable-wrapper tbody tr:hover { background: rgba(99, 102, 241, 0.08); }
+
+        /* Centered stat card (migrated admin views).
+           The dashboard uses .glass-card.stat-card with a side icon; this standalone
+           layout applies only when .stat-card is used without .glass-card. */
+        .stat-card:not(.glass-card) {
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .stat-card:not(.glass-card):hover {
+            transform: translateY(-3px);
+            border-color: var(--border-glow);
+        }
+
+        /* Bootstrap-style status badges (migrated admin views) */
+        .badge-success { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+        .badge-warning { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+        .badge-danger  { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+        .badge-info    { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
 
         /* Stats Cards */
         .stat-card {
@@ -538,13 +652,15 @@
             .chatbot-panel { width: calc(100vw - 32px); right: 16px; }
         }
     </style>
+
+    @yield('extra-css')
 </head>
 <body>
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-            <h2><i class="bi bi-book-half"></i> Knowledge AI</h2>
-            <small>Smart Academic Library</small>
+            <h2><i class="bi bi-book-half"></i> GyanKosh</h2>
+            <small>Smart Knowledge Mangement</small>
         </div>
 
         <nav class="sidebar-nav">
@@ -552,23 +668,69 @@
             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid-1x2-fill"></i> Dashboard
             </a>
-             <div class="nav-section">Users Management</div>
-            <a href="{{ route('admin.users.index') }}" class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                <i class="bi bi-people"></i> Users 
+
+            @if(Auth::user()?->hasRole('admin'))
+            <div class="nav-section">Users Management</div>
+            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#users-menu">
+                <i class="bi bi-people"></i> Users
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.users.*') ? 'rotated' : '' }}"></i>
             </a>
+            <ul class="nav-submenu {{ request()->routeIs('admin.users.*') ? 'show' : '' }}" id="users-menu">
+                <li><a href="{{ route('admin.users.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.users.index') ? 'active' : '' }}"><i class="bi bi-person-check"></i> All Users</a></li>
+                <li><a href="{{ route('admin.users.pending') }}" class="nav-submenu-link {{ request()->routeIs('admin.users.pending') ? 'active' : '' }}"><i class="bi bi-hourglass-split"></i> Pending Approvals</a></li>
+            </ul>
+            @endif
 
             <div class="nav-section">Library</div>
-            <a href="{{ route('books.index') }}" class="nav-link {{ request()->routeIs('books.*') ? 'active' : '' }}">
-                <i class="bi bi-journal-richtext"></i> Book Catalog
+            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('books.*', 'circulation.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#library-menu">
+                <i class="bi bi-journal-richtext"></i> Catalog &amp; Circulation
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('books.*', 'circulation.*') ? 'rotated' : '' }}"></i>
             </a>
-            <a href="{{ route('circulation.index') }}" class="nav-link {{ request()->routeIs('circulation.*') ? 'active' : '' }}">
-                <i class="bi bi-arrow-left-right"></i> Circulation
-            </a>
+            <ul class="nav-submenu {{ request()->routeIs('books.*', 'circulation.*') ? 'show' : '' }}" id="library-menu">
+                <li><a href="{{ route('books.index') }}" class="nav-submenu-link {{ request()->routeIs('books.index', 'books.show') ? 'active' : '' }}"><i class="bi bi-list-ul"></i> Book Catalog</a></li>
+                <li><a href="{{ route('books.create') }}" class="nav-submenu-link {{ request()->routeIs('books.create') ? 'active' : '' }}"><i class="bi bi-plus-circle"></i> Add Book</a></li>
+                <li><a href="{{ route('circulation.index') }}" class="nav-submenu-link {{ request()->routeIs('circulation.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i> Circulation</a></li>
+                @if(Auth::user()?->hasRole('admin'))
+                <li><a href="{{ route('admin.categories.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Categories</a></li>
+                <li><a href="{{ route('admin.author.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.author.*') ? 'active' : '' }}"><i class="bi bi-person-badge"></i> Author</a></li>
+                <li><a href="{{ route('admin.publisher.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.publisher.*') ? 'active' : '' }}"><i class="bi bi-building"></i> Publisher</a></li>
+                <li><a href="{{ route('admin.location.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.location.*') ? 'active' : '' }}"><i class="bi bi-geo-alt"></i> Storage Locations</a></li>
+                @endif
+            </ul>
 
             <div class="nav-section">Research</div>
-            <a href="{{ route('research.index') }}" class="nav-link {{ request()->routeIs('research.*') ? 'active' : '' }}">
+            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
                 <i class="bi bi-file-earmark-text"></i> Research Papers
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
             </a>
+            <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="research-menu">
+                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Papers</a></li>
+                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Paper</a></li>
+            </ul>
+
+            @if(Auth::user()?->hasRole('admin'))
+            <div class="nav-section">Reports</div>
+            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#reports-menu">
+                <i class="bi bi-bar-chart-line"></i> Reports
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.reports.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('admin.reports.*') ? 'show' : '' }}" id="reports-menu">
+                <li><a href="{{ route('admin.reports.issues') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.issues') ? 'active' : '' }}"><i class="bi bi-file-text"></i> Issues</a></li>
+                <li><a href="{{ route('admin.reports.overdue') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.overdue') ? 'active' : '' }}"><i class="bi bi-exclamation-circle"></i> Overdue</a></li>
+                <li><a href="{{ route('admin.reports.popular') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.popular') ? 'active' : '' }}"><i class="bi bi-star"></i> Popular Books</a></li>
+                <li><a href="{{ route('admin.reports.members') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.members') ? 'active' : '' }}"><i class="bi bi-activity"></i> Member Activity</a></li>
+                <li><a href="{{ route('admin.reports.inventory') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.inventory') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Inventory</a></li>
+                <li><a href="{{ route('admin.reports.fines') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.fines') ? 'active' : '' }}"><i class="bi bi-cash-coin"></i> Fines</a></li>
+            </ul>
+
+            <div class="nav-section">Administration</div>
+            <a href="{{ route('admin.transactions.index') }}" class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
+                <i class="bi bi-receipt"></i> Transactions
+            </a>
+            <a href="{{ route('admin.settings.index') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+            @endif
 
             <div class="nav-section">AI Tools</div>
             <a href="{{ route('chatbot.index') }}" class="nav-link {{ request()->routeIs('chatbot.*') ? 'active' : '' }}">
@@ -597,7 +759,7 @@
                 <button class="btn-theme-toggle d-md-none" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
                     <i class="bi bi-list"></i>
                 </button>
-                <h1>@yield('title', 'Dashboard')</h1>
+                <h1>{{ $__env->yieldContent('title') ?: $__env->yieldContent('page-title') ?: 'Dashboard' }}</h1>
             </div>
             <div class="top-actions">
                 <button class="btn-theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
@@ -607,6 +769,17 @@
         </header>
 
         <main class="page-content">
+            @if ($errors->any())
+                <div class="alert-glass error animate-in" style="margin-bottom: 20px;">
+                    <i class="bi bi-exclamation-triangle-fill" style="color: var(--danger);"></i>
+                    <strong>Please fix the following:</strong>
+                    <ul style="margin: 6px 0 0 18px;">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             @if(session('success'))
                 <div class="alert-glass success animate-in" style="margin-bottom: 20px;">
                     <i class="bi bi-check-circle-fill" style="color: var(--success);"></i> {{ session('success') }}
@@ -616,6 +789,29 @@
                 <div class="alert-glass error animate-in" style="margin-bottom: 20px;">
                     <i class="bi bi-exclamation-triangle-fill" style="color: var(--danger);"></i> {{ session('error') }}
                 </div>
+            @endif
+
+            {{-- Admin "viewing as" preview banner (per-request only, no real login swap) --}}
+            @php $viewingAs = session('viewing_as'); @endphp
+            @if($viewingAs)
+            <div class="animate-in" style="
+                display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+                background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(99,102,241,0.12));
+                border:1px solid rgba(245,158,11,0.4);
+                border-radius: var(--radius-sm);
+                padding:12px 18px; margin-bottom:20px;
+                box-shadow: 0 0 0 3px rgba(245,158,11,0.05);">
+                <i class="bi bi-person-bounding-box" style="font-size:1.3rem; color: var(--warning);"></i>
+                <div style="flex:1; min-width:200px;">
+                    <strong style="color: var(--text-primary);">Preview — viewing dashboard as {{ $viewingAs['name'] }}</strong>
+                    <span style="color: var(--text-muted); font-size:0.8rem;">
+                        ({{ $viewingAs['role'] }}). This is a preview, not a real login — your admin session is unchanged.
+                    </span>
+                </div>
+                <a href="{{ route('admin.users.index') }}" class="btn-ghost" style="text-decoration:none;">
+                    <i class="bi bi-arrow-left"></i> Return to Admin
+                </a>
+            </div>
             @endif
 
             @yield('content')
@@ -633,7 +829,7 @@
             <i class="bi bi-robot" style="font-size: 1.3rem; color: var(--accent);"></i>
             <div>
                 <h5>Library AI Assistant</h5>
-                <small style="font-size: 0.7rem; color: var(--text-muted);">English & नेपाली supported</small>
+                <small style="font-size: 0.7rem; color: var(--text-muted);">English </small>
             </div>
         </div>
         <div class="chatbot-messages" id="chatMessages">
@@ -666,6 +862,18 @@
             document.documentElement.setAttribute('data-theme', saved);
             if (saved === 'light') document.getElementById('themeIcon').className = 'bi bi-sun-fill';
         }
+
+        // Sidebar collapsible sub-menus
+        document.querySelectorAll('[data-toggle="submenu"]').forEach(function (link) {
+            link.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('data-target'));
+                if (!target) return;
+                target.classList.toggle('show');
+                const chevron = this.querySelector('.nav-toggle-chevron');
+                if (chevron) chevron.classList.toggle('rotated');
+            });
+        });
 
         // Chatbot toggle
         function toggleChatbot() {
@@ -730,5 +938,6 @@
     </script>
 
     @yield('scripts')
+    @yield('extra-js')
 </body>
 </html>

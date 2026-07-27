@@ -128,7 +128,7 @@
         </div>
     </div>
 
-    <!-- Storage Usage -->
+    <!-- Storage Usage
     <div class="col-lg-12 col-md-12 animate-in">
         <div class="glass-card stat-card info" style="border-left: 4px solid var(--info);">
             <div class="card-body">
@@ -158,7 +158,7 @@
             </div>
         </div>
     </div>
-</div>
+</div> -->
 
 <!-- Row 1: Monthly Upload Trends + Quick Actions -->
 <div class="row g-4 mb-4">
@@ -168,7 +168,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 style="font-weight: 700; margin: 0;"><i class="bi bi-cloud-arrow-up"></i> Monthly Upload Trends</h5>
-                    <span style="font-size: 0.85rem; color: #94a3b8;">Books vs Research Papers (Last 12 Months)</span>
+                    <span style="font-size: 0.85rem; color: #94a3b8;">Books Uploaded vs Books Returned (Last 12 Months)</span>
                 </div>
                 <div style="position: relative; height: 300px; width: 100%;">
                     <canvas id="monthlyUploadChart"></canvas>
@@ -333,22 +333,22 @@
                     <table style="width: 100%; border-collapse: collapse;">
                         <thead>
                             <tr style="border-bottom: 2px solid rgba(148, 163, 184, 0.2);">
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Issue Code</th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Book Title</th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Member</th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Issue Date</th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Due Date</th>
-                                <th style="padding: 12px; text-align: center; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Status</th>
+                                <th style="padding: 12px; text-align: left; color: #64748b; font-weight: 600; font-size: 0.85rem;">Issue Code</th>
+                                <th style="padding: 12px; text-align: left; color: #64748b; font-weight: 600; font-size: 0.85rem;">Book Title</th>
+                                <th style="padding: 12px; text-align: left; color: #64748b; font-weight: 600; font-size: 0.85rem;">Member</th>
+                                <th style="padding: 12px; text-align: left; color: #64748b; font-weight: 600; font-size: 0.85rem;">Issue Date</th>
+                                <th style="padding: 12px; text-align: left; color: #64748b; font-weight: 600; font-size: 0.85rem;">Due Date</th>
+                                <th style="padding: 12px; text-align: center; color: #64748b; font-weight: 600; font-size: 0.85rem;">Status</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($recentTransactions as $transaction)
                                 <tr style="border-bottom: 1px solid rgba(148, 163, 184, 0.1); hover: background-color rgba(99, 102, 241, 0.05);">
-                                    <td style="padding: 12px; color: #cbd5e1; font-size: 0.85rem;">#{{ str_pad($transaction['id'], 6, '0', STR_PAD_LEFT) }}</td>
-                                    <td style="padding: 12px; color: #e2e8f0;">{{ Str::limit($transaction['book_title'], 30) }}</td>
-                                    <td style="padding: 12px; color: #cbd5e1;">{{ $transaction['member_name'] }}</td>
-                                    <td style="padding: 12px; color: #cbd5e1; font-size: 0.85rem;">{{ $transaction['issue_date']->format('M d, Y') }}</td>
-                                    <td style="padding: 12px; color: #cbd5e1; font-size: 0.85rem;">{{ $transaction['due_date']->format('M d, Y') }}</td>
+                                    <td style="padding: 12px; color: #475569; font-size: 0.85rem;">#{{ str_pad($transaction['id'], 6, '0', STR_PAD_LEFT) }}</td>
+                                    <td style="padding: 12px; color: #0f172a; font-weight: 500;">{{ Str::limit($transaction['book_title'], 30) }}</td>
+                                    <td style="padding: 12px; color: #475569;">{{ $transaction['member_name'] }}</td>
+                                    <td style="padding: 12px; color: #475569; font-size: 0.85rem;">{{ $transaction['issue_date']->format('M d, Y') }}</td>
+                                    <td style="padding: 12px; color: #475569; font-size: 0.85rem;">{{ $transaction['due_date']->format('M d, Y') }}</td>
                                     <td style="padding: 12px; text-align: center;">
                                         @if ($transaction['status'] === 'issued')
                                             <span style="
@@ -481,7 +481,7 @@
         const displayLabels = last12Months.map(formatMonthLabel);
 
         const rawBookUploads = {!! json_encode($bookUploads) !!};
-        const rawPaperUploads = {!! json_encode($paperUploads) !!};
+        const rawBookReturns = {!! json_encode($bookReturns) !!};
         const rawRegistrations = {!! json_encode($userRegistrationTrends) !!};
 
         const mapDataToMonths = (rawData) => {
@@ -492,7 +492,7 @@
         };
 
         const bookUploadData = mapDataToMonths(rawBookUploads);
-        const paperUploadData = mapDataToMonths(rawPaperUploads);
+        const bookReturnData = mapDataToMonths(rawBookReturns);
         const registrationData = mapDataToMonths(rawRegistrations);
 
         // Chart 1: Monthly Upload Trends Line Chart
@@ -517,8 +517,8 @@
                             pointHoverRadius: 6
                         },
                         {
-                            label: 'Research Papers',
-                            data: paperUploadData,
+                            label: 'Books Returned',
+                            data: bookReturnData,
                             borderColor: '#06d6a0',
                             backgroundColor: 'rgba(6, 214, 160, 0.1)',
                             borderWidth: 3,

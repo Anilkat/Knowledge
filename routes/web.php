@@ -10,6 +10,9 @@ use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\UserApprovalController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\PublisherController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\SettingController;
@@ -72,6 +75,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/users/bulk-delete', [UserController::class, 'bulkDelete'])->name('users.bulk-delete');
         // Dynamic {user} routes below
         Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+        Route::get('/users/{user}/dashboard', [DashboardController::class, 'viewAs'])->name('users.dashboard');
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
@@ -84,6 +88,15 @@ Route::middleware(['auth'])->group(function () {
         // Categories
         Route::resource('categories', CategoryController::class)->names('categories');
         Route::post('/categories/reorder', [CategoryController::class, 'reorder'])->name('categories.reorder');
+
+        // Authors
+        Route::resource('authors', AuthorController::class)->names('author');
+
+        // Publishers
+        Route::resource('publishers', PublisherController::class)->names('publisher');
+
+        // Storage Locations
+        Route::resource('locations', LocationController::class)->names('location');
 
         // Reports
         Route::get('/reports/issues', [ReportController::class, 'issues'])->name('reports.issues');

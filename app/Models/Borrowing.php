@@ -10,14 +10,31 @@ class Borrowing extends Model
         'book_copy_id', 'user_id', 'issued_by', 'issue_date', 'due_date', 'status'
     ];
 
+    protected $casts = [
+        'issue_date' => 'date',
+        'due_date'   => 'date',
+    ];
+
     public function bookCopy()
     {
         return $this->belongsTo(BookCopy::class);
     }
 
+    public function book()
+    {
+        // Borrowing has no direct book_id; reach the Book through its BookCopy.
+        // (book_copies.id = borrowings.book_copy_id, books.id = book_copies.book_id)
+        return $this->hasOneThrough(Book::class, BookCopy::class, 'id', 'id', 'book_copy_id', 'book_id');
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function librarian()
+    {
+        return $this->belongsTo(User::class, 'issued_by');
     }
 
     public function returnTransaction()

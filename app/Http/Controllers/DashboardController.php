@@ -31,7 +31,7 @@ class DashboardController extends Controller
         $this->aiService = $aiService;
     }
 
-    public function index()
+    public function index(bool $preview = false)
     {
         $user = Auth::user();
         if (!$user) {
@@ -43,8 +43,27 @@ class DashboardController extends Controller
         } elseif ($user->hasRole('librarian')) {
             return $this->librarianDashboard();
         } else {
-            return $this->userDashboard($user);
+            return $this->userDashboard($user, $preview);
         }
+    }
+
+    /**
+     * Preview a user's dashboard as an admin (per-request only — no session swap).
+     *
+     * onceUsingId() resolves Auth::user() as the target user for THIS request
+     * only. The admin's real session is never changed, so they cannot get
+     * "stuck" acting as another user.
+     */
+    public function viewAs(User $user)
+    {
+        Auth::onceUsingId($user->id);
+
+        session()->flash('viewing_as', [
+            'name' => $user->name,
+            'role' => $user->roles->pluck('name')->implode(', ') ?: 'No role',
+        ]);
+
+        return $this->index(true);
     }
 
     private function adminDashboard()
@@ -116,11 +135,15 @@ class DashboardController extends Controller
         ->orderBy('month', 'asc')
         ->get();
 
-        $paperUploads = ResearchPaper::select(
+        $returnMonthRaw = $driver === 'sqlite' 
+            ? "strftime('%Y-%m', return_date) as month" 
+            : "DATE_FORMAT(return_date, '%Y-%m') as month";
+
+        $bookReturns = BookReturn::select(
             DB::raw('count(id) as count'), 
-            DB::raw($monthRaw)
+            DB::raw($returnMonthRaw)
         )
-        ->where('created_at', '>=', Carbon::now()->subMonths(12))
+        ->where('return_date', '>=', Carbon::now()->subMonths(12))
         ->groupBy('month')
         ->orderBy('month', 'asc')
         ->get();
@@ -241,7 +264,7 @@ class DashboardController extends Controller
             'recentTransactions',
             'systemHealth',
             'bookUploads',
-            'paperUploads',
+            'bookReturns',
             'topPapers',
             'departmentResources',
             'userRegistrationTrends',
@@ -271,7 +294,7 @@ class DashboardController extends Controller
         return view('dashboard.librarian', compact('stats', 'recentBorrowings', 'recentReservations'));
     }
 
-    private function userDashboard($user)
+    private function userDashboard($user, bool $preview = false)
     {
         $borrowings = Borrowing::with(['bookCopy.book'])
             ->where('user_id', $user->id)
@@ -313,8 +336,10 @@ class DashboardController extends Controller
             ];
         })->toArray();
 
-        // Dispatch async job for book recommendations
-        GenerateBookRecommendations::dispatch($user->id, $interests, $books, $borrowHistory);
+        // Dispatch async job for book recommendations (skip during admin preview to avoid queue side-effects)
+        if (!$preview) {
+            GenerateBookRecommendations::dispatch($user->id, $interests, $books, $borrowHistory);
+        }
         $recommendedBooks = Cache::get("recommendations:books:{$user->id}", []);
 
         // Fetch Research Papers recommendations
@@ -337,8 +362,10 @@ class DashboardController extends Controller
             ];
         })->toArray();
 
-        // Dispatch async job for paper recommendations
-        GeneratePaperRecommendations::dispatch($user->id, $dept, $papers, $downloads);
+        // Dispatch async job for paper recommendations (skip during admin preview)
+        if (!$preview) {
+            GeneratePaperRecommendations::dispatch($user->id, $dept, $papers, $downloads);
+        }
         $recommendedPapers = Cache::get("recommendations:papers:{$user->id}", []);
 
         // Compute Reading Analytics (Pie chart data: subjects read)

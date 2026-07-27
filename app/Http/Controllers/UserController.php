@@ -241,7 +241,7 @@ class UserController extends Controller
      */
     public function reject(Request $request, User $user)
     {
-        $request->validate(['reason' => 'required|string|max:500']);
+        $request->validate(['reason' => 'nullable|string|max:500']);
 
         $user->update([
             'approval_status' => 'rejected',

@@ -1,4 +1,4 @@
-@extends('layouts.admin')
+@extends('layouts.app')
 
 @section('page-title', 'Issue Reports')
 
@@ -69,13 +69,13 @@
             <tbody>
                 @forelse ($issues as $issue)
                 <tr>
-                    <td>{{ $issue->borrow_date->format('M d, Y') }}</td>
+                    <td>{{ $issue->issue_date->format('M d, Y') }}</td>
                     <td>{{ $issue->user->name }}</td>
-                    <td>{{ $issue->book->title }}</td>
+                    <td>{{ $issue->book?->title ?? '—' }}</td>
                     <td>{{ $issue->librarian?->name ?? 'System' }}</td>
                     <td>{{ $issue->due_date->format('M d, Y') }}</td>
                     <td>
-                        @if ($issue->return_date)
+                        @if ($issue->status === 'returned')
                             <span class="badge badge-success">Returned</span>
                         @elseif ($issue->due_date < now())
                             <span class="badge badge-danger">Overdue</span>

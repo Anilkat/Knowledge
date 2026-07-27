@@ -82,6 +82,11 @@ class BookController extends Controller
                     ->get();
             }
 
+            // Deduplicate books by title to prevent multiple editions/duplicates from showing up
+            $books = $books->unique(function ($book) {
+                return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $book->title));
+            })->values();
+
             // Save search log
             if (Auth::check()) {
                 \App\Models\SearchHistory::create([
@@ -93,6 +98,9 @@ class BookController extends Controller
             }
         } else {
             $books = Book::with(['author', 'subject', 'category', 'location'])->get();
+            $books = $books->unique(function ($book) {
+                return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $book->title));
+            })->values();
         }
 
         return view('books.index', compact('books', 'query', 'searchType'));
