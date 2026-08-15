@@ -66,6 +66,53 @@ class ReportController extends Controller
     }
 
     /**
+     * Send manual overdue notification and WhatsApp alert for a specific borrowing
+     */
+    public function sendOverdueNotification(Request $request, Borrowing $borrowing)
+    {
+        $borrowing->load(['bookCopy.book', 'user']);
+
+        if (!$borrowing->user_id || !$borrowing->bookCopy?->book) {
+            return back()->with('error', 'Borrower or book details missing.');
+        }
+
+        $bookTitle = $borrowing->bookCopy->book->title;
+        $dueDateFormatted = \Carbon\Carbon::parse($borrowing->due_date)->format('M d, Y');
+        $daysOverdue = (int) \Carbon\Carbon::parse($borrowing->due_date)->startOfDay()->diffInDays(\Carbon\Carbon::today());
+
+        $title = "⚠️ OVERDUE BOOK ALERT: Immediate Return Required";
+        $message = "URGENT NOTICE: Your borrowed book '{$bookTitle}' was due on {$dueDateFormatted} and is now OVERDUE by {$daysOverdue} day(s). Fines are accumulating daily. Please return or renew it immediately.";
+
+        $userPhone = $borrowing->user->phone ?? $borrowing->user->student->phone ?? $borrowing->user->faculty->phone ?? null;
+        $whatsappLink = \App\Services\WhatsAppService::generateLink($userPhone, $message);
+        $whatsappSent = \App\Services\WhatsAppService::send($userPhone, $message);
+
+        \Illuminate\Support\Facades\DB::table('notifications')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => 'App\Notifications\OverdueBookNotification',
+            'notifiable_type' => 'App\Models\User',
+            'notifiable_id' => $borrowing->user_id,
+            'data' => json_encode([
+                'title' => $title,
+                'message' => $message,
+                'book_title' => $bookTitle,
+                'due_date' => $borrowing->due_date,
+                'borrowing_id' => $borrowing->id,
+                'days_overdue' => $daysOverdue,
+                'user_phone' => $userPhone,
+                'whatsapp_link' => $whatsappLink,
+                'whatsapp_sent' => $whatsappSent,
+                'sent_by' => \Illuminate\Support\Facades\Auth::id(),
+                'created_at' => now()->toDateTimeString(),
+            ]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', "Overdue warning notification sent to {$borrowing->user->name}.");
+    }
+
+    /**
      * Popular Books Report
      */
     public function popular(Request $request)
@@ -84,8 +131,8 @@ class ReportController extends Controller
             ->join('borrowings', 'book_copies.id', '=', 'borrowings.book_copy_id')
             ->leftJoin('authors', 'books.author_id', '=', 'authors.id')
             ->where('borrowings.issue_date', '>=', $startDate)
-            ->select('books.id', 'books.title', 'authors.name as author', DB::raw('count(*) as borrow_count'))
-            ->groupBy('books.id', 'books.title', 'authors.name')
+            ->select('books.id', 'books.title', 'books.cover_image', 'authors.name as author', DB::raw('count(*) as borrow_count'))
+            ->groupBy('books.id', 'books.title', 'books.cover_image', 'authors.name')
             ->orderByDesc('borrow_count')
             ->limit(20)
             ->get();
@@ -109,10 +156,9 @@ class ReportController extends Controller
 
         $activeMembers = User::join('borrowings', 'users.id', '=', 'borrowings.user_id')
             ->where('borrowings.issue_date', '>=', $startDate)
-            ->select('users.id', 'users.name', 'users.email', DB::raw('count(*) as activity_count'))
-            ->groupBy('users.id', 'users.name', 'users.email')
+            ->select('users.id', 'users.name', 'users.email', 'users.member_id', DB::raw('count(*) as activity_count'))
+            ->groupBy('users.id', 'users.name', 'users.email', 'users.member_id')
             ->orderByDesc('activity_count')
-            ->limit(20)
             ->paginate(20);
 
         return view('admin.reports.members', compact('activeMembers', 'period'));
@@ -135,7 +181,14 @@ class ReportController extends Controller
         $books = $query->with('copies')
             ->paginate(20);
 
-        return view('admin.reports.inventory', compact('books', 'category', 'status'));
+        $stats = [
+            'total_titles' => Book::count(),
+            'total_copies' => \App\Models\BookCopy::count(),
+            'available_copies' => \App\Models\BookCopy::where('status', 'available')->count(),
+            'borrowed_copies' => \App\Models\BookCopy::where('status', 'borrowed')->count(),
+        ];
+
+        return view('admin.reports.inventory', compact('books', 'category', 'status', 'stats'));
     }
 
     /**
@@ -157,10 +210,10 @@ class ReportController extends Controller
         $fines = $query->latest('created_at')->paginate(20);
 
         $stats = [
-            'total_fines'  => Fine::whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount'),
-            'paid_fines'   => Fine::where('paid_status', 'paid')->whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount'),
-            'unpaid_fines' => Fine::where('paid_status', 'unpaid')->whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount'),
-            'waived_fines' => Fine::where('paid_status', 'waived')->whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount'),
+            'total_fines'  => abs(Fine::whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount')),
+            'paid_fines'   => abs(Fine::where('paid_status', 'paid')->whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount')),
+            'unpaid_fines' => abs(Fine::where('paid_status', 'unpaid')->whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount')),
+            'waived_fines' => abs(Fine::where('paid_status', 'waived')->whereBetween('created_at', [$startDate, $endDate])->sum('fine_amount')),
         ];
 
         return view('admin.reports.fines', compact('fines', 'stats', 'status', 'startDate', 'endDate'));
@@ -222,7 +275,7 @@ class ReportController extends Controller
                 'Member'    => $b->user?->name,
                 'Book'      => $b->book?->title,
                 'Due Date'  => optional($b->due_date)->format('Y-m-d'),
-                'Days Overdue' => $b->due_date->diffInDays(now()),
+                'Days Overdue' => $b->due_date ? (int) round(abs($b->due_date->diffInDays(now()))) : 0,
             ]);
     }
 

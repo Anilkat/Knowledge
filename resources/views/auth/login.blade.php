@@ -203,7 +203,7 @@
 <body>
     <div class="page-shell">
         <section class="hero-panel">
-            <h1>Welcome back to the Knowledge AI Library.</h1>
+            <h1>Welcome to <span style="color: #1e40af;">GyanKosh Smart Knowledge Management System</span></h1>
             <p>Sign in to access your personalized research recommendations, smart circulation tools, and library analytics. Your academic dashboard awaits.</p>
 
             <div class="feature-list">
@@ -274,7 +274,7 @@
                 <span>Need help? <a href="mailto:support@library.local">Contact support</a></span>
             </div>
 
-            <p class="login-note">Demo login accounts are available for admin, librarian, faculty and student roles. Use the supplied email and password to explore the system.</p>
+            <!-- <p class="login-note">Demo login accounts are available for admin, librarian, faculty and student roles. Use the supplied email and password to explore the system.</p> -->
         </section>
     </div>
 </body>

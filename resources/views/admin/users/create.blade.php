@@ -130,7 +130,7 @@
     <span>Add New User</span>
 </div>
 
-<form action="{{ route('admin.users.store') }}" method="POST" id="createUserForm">
+<form action="{{ route('admin.users.store') }}" method="POST" enctype="multipart/form-data" id="createUserForm">
     @csrf
 
     <div class="row g-4">
@@ -140,6 +140,25 @@
             {{-- Personal Information --}}
             <div class="form-card">
                 <div class="form-section-title"><i class="bi bi-person me-2"></i>Personal Information</div>
+                
+                {{-- Profile Photo Upload Section --}}
+                <div class="d-flex align-items-center gap-4 mb-4 p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15);">
+                    <div style="position: relative;">
+                        <div id="photoPreviewContainer" style="width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--primary);">
+                            <i class="bi bi-person-fill" id="photoDefaultIcon" style="font-size: 2.2rem; color: #6a6a8a;"></i>
+                            <img id="photoPreviewImg" src="#" alt="Photo Preview" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+                        </div>
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label mb-1 fw-bold">User Profile Photo</label>
+                        <input type="file" name="photo" id="photoInput" class="glass-input @error('photo') border-danger @enderror" accept="image/*" style="font-size: 0.85rem; padding: 8px 12px;">
+                        <div class="text-secondary small mt-1" style="font-size: 0.78rem; color: #6a6a8a;">
+                            Upload profile picture (JPG, PNG, WEBP, max 2MB).
+                        </div>
+                        @error('photo') <div class="text-danger mt-1" style="font-size:12px;">{{ $message }}</div> @enderror
+                    </div>
+                </div>
+
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label">Full Name <span class="required">*</span></label>
@@ -316,6 +335,28 @@
             input.type = 'password';
             icon.classList.replace('bi-eye-slash', 'bi-eye');
         }
+    // Live Profile Photo Preview
+    const photoInput = document.getElementById('photoInput');
+    const photoPreviewImg = document.getElementById('photoPreviewImg');
+    const photoDefaultIcon = document.getElementById('photoDefaultIcon');
+
+    if (photoInput) {
+        photoInput.addEventListener('change', function () {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    photoPreviewImg.src = e.target.result;
+                    photoPreviewImg.style.display = 'block';
+                    photoDefaultIcon.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                photoPreviewImg.src = '#';
+                photoPreviewImg.style.display = 'none';
+                photoDefaultIcon.style.display = 'block';
+            }
+        });
     }
 </script>
 @endsection

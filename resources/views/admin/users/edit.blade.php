@@ -176,7 +176,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Member ID</label>
-                        <input type="text" class="glass-input" value="{{ $user->member_id ?? 'Not Assigned' }}" disabled>
+                        <input type="text" class="glass-input" value="{{ $user->formatted_member_id }}" disabled>
                         <small style="color:#5a5a7a;font-size:11px;">Member ID is auto-generated and cannot be changed</small>
                     </div>
                     <div class="col-md-6">
@@ -242,7 +242,7 @@
                 @endif
                 <div class="meta-row">
                     <span class="meta-label"><i class="bi bi-hash me-1"></i>Member ID</span>
-                    <span class="meta-value">{{ $user->member_id ?? 'N/A' }}</span>
+                    <span class="meta-value">{{ $user->formatted_member_id }}</span>
                 </div>
             </div>
 

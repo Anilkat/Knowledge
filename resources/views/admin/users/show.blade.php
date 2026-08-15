@@ -1,215 +1,442 @@
 @extends('layouts.app')
-@section('title', 'Review User Registration')
+@section('title', 'User Profile Review - ' . $user->name)
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 style="font-weight: 700; color: #f1f5f9; margin: 0;">User Registration Review</h1>
-        <p style="color: #94a3b8; margin: 5px 0 0 0;">Review and take action on user application</p>
-    </div>
-    <a href="{{ route('admin.users.pending') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left"></i> Back
-    </a>
-</div>
+<style>
+    .profile-banner {
+        background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(6, 214, 160, 0.08));
+        border-radius: 20px;
+        padding: 30px;
+        border: 1px solid rgba(79, 70, 229, 0.15);
+        margin-bottom: 24px;
+        position: relative;
+    }
+    .profile-card {
+        background: #ffffff;
+        border-radius: 18px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+        border: none;
+        padding: 28px;
+        height: 100%;
+    }
+    .avatar-large {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 2.2rem;
+        border: 4px solid #ffffff;
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.15);
+    }
+    .info-label {
+        font-size: 0.78rem;
+        color: #64748b;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+    .info-value {
+        font-size: 0.98rem;
+        color: #1e293b;
+        font-weight: 600;
+    }
+    .btn-approve-glow {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #ffffff;
+        border: none;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 12px 20px;
+        font-size: 0.92rem;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        transition: all 0.2s ease;
+        width: 100%;
+    }
+    .btn-approve-glow:hover {
+        background: linear-gradient(135deg, #059669, #047857);
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45);
+        transform: translateY(-2px);
+    }
+    .btn-reject-glow {
+        background: #ffffff;
+        color: #dc2626;
+        border: 1px solid #fee2e2;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 12px 20px;
+        font-size: 0.92rem;
+        transition: all 0.2s ease;
+        width: 100%;
+    }
+    .btn-reject-glow:hover {
+        background: #fee2e2;
+        color: #991b1b;
+        border-color: #fca5a5;
+    }
+    .status-badge-lg {
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .status-pending { background: #fef3c7; color: #d97706; }
+    .status-approved { background: #dcfce7; color: #16a34a; }
+    .status-rejected { background: #fee2e2; color: #dc2626; }
+    
+    .timeline-item {
+        position: relative;
+        padding-left: 28px;
+        padding-bottom: 20px;
+        border-left: 2px solid #f1f5f9;
+    }
+    .timeline-item:last-child {
+        padding-bottom: 0;
+        border-left-color: transparent;
+    }
+    .timeline-dot {
+        position: absolute;
+        left: -7px;
+        top: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #4f46e5;
+    }
+</style>
 
-<div class="row g-4">
-    <!-- User Information -->
-    <div class="col-lg-8">
-        <div class="glass-card">
-            <div class="card-body">
-                <h5 style="font-weight: 700; margin-bottom: 20px;"><i class="bi bi-person-circle"></i> User Information</h5>
-                
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
-                    <div>
-                        <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Full Name</label>
-                        <div style="color: #e2e8f0; font-weight: 600; font-size: 1.1rem;">{{ $user->name }}</div>
-                    </div>
-                    <div>
-                        <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Email Address</label>
-                        <div style="color: #e2e8f0; font-weight: 600;">{{ $user->email }}</div>
-                    </div>
-                </div>
+@php
+    $photo = null;
+    if ($user->student && $user->student->photo) $photo = $user->student->photo;
+    elseif ($user->faculty && $user->faculty->photo) $photo = $user->faculty->photo;
+    elseif ($user->staff && $user->staff->photo) $photo = $user->staff->photo;
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
-                    <div>
-                        <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Registration Date</label>
-                        <div style="color: #e2e8f0;">{{ $user->created_at->format('M d, Y h:i A') }}</div>
-                    </div>
-                    <div>
-                        <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Current Status</label>
-                        <div>
-                            @if ($user->approval_status === 'pending')
-                                <span style="
-                                    display: inline-block;
-                                    padding: 4px 8px;
-                                    border-radius: 4px;
-                                    background-color: rgba(251, 191, 36, 0.2);
-                                    color: #fbbf24;
-                                    font-size: 0.9rem;
-                                    font-weight: 600;
-                                "><i class="bi bi-hourglass-split"></i> Pending</span>
-                            @elseif ($user->approval_status === 'approved')
-                                <span style="
-                                    display: inline-block;
-                                    padding: 4px 8px;
-                                    border-radius: 4px;
-                                    background-color: rgba(34, 197, 94, 0.2);
-                                    color: #86efac;
-                                    font-size: 0.9rem;
-                                    font-weight: 600;
-                                "><i class="bi bi-check-circle"></i> Approved</span>
-                            @else
-                                <span style="
-                                    display: inline-block;
-                                    padding: 4px 8px;
-                                    border-radius: 4px;
-                                    background-color: rgba(239, 68, 68, 0.2);
-                                    color: #f87171;
-                                    font-size: 0.9rem;
-                                    font-weight: 600;
-                                "><i class="bi bi-x-circle"></i> Rejected</span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
+    $initials = collect(explode(' ', $user->name))->map(fn($s) => strtoupper(substr($s, 0, 1)))->take(2)->join('');
+    $memberCode = $user->member_id ?: 'MEM' . str_pad($user->id, 4, '0', STR_PAD_LEFT);
+@endphp
 
-                <hr style="border-color: rgba(148, 163, 184, 0.2); margin: 30px 0;">
-
-                <!-- Additional Information -->
-                @if ($user->student)
-                    <div style="margin-bottom: 30px;">
-                        <h6 style="color: #cbd5e1; font-weight: 700; margin-bottom: 15px;"><i class="bi bi-mortarboard"></i> Student Information</h6>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Student ID</label>
-                                <div style="color: #e2e8f0;">{{ $user->student->student_id }}</div>
-                            </div>
-                            <div>
-                                <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Department</label>
-                                <div style="color: #e2e8f0;">{{ $user->student->department }}</div>
-                            </div>
-                            <div>
-                                <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Semester</label>
-                                <div style="color: #e2e8f0;">{{ $user->student->semester }}</div>
-                            </div>
-                            <div>
-                                <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Faculty</label>
-                                <div style="color: #e2e8f0;">{{ $user->student->faculty }}</div>
-                            </div>
-                        </div>
-                    </div>
+<!-- Profile Banner -->
+<div class="profile-banner d-flex justify-content-between align-items-center flex-wrap gap-4">
+    <div class="d-flex align-items-center gap-4 flex-wrap">
+        @if($photo)
+            <img src="{{ asset('storage/' . $photo) }}" alt="User Photo" class="avatar-large">
+        @else
+            <div class="avatar-large" style="background: linear-gradient(135deg, #e0e7ff, #c7d2fe); color: #4f46e5;">
+                {{ $initials }}
+            </div>
+        @endif
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <h3 class="fw-bold m-0" style="color: #1e293b;">{{ $user->name }}</h3>
+                <span class="badge bg-light text-dark border font-monospace px-2 py-1" style="font-size: 0.82rem;">{{ $memberCode }}</span>
+                @if ($user->approval_status === 'pending')
+                    <span class="status-badge-lg status-pending"><i class="bi bi-hourglass-split"></i> Pending Approval</span>
+                @elseif ($user->approval_status === 'approved')
+                    <span class="status-badge-lg status-approved"><i class="bi bi-check-circle-fill"></i> Approved</span>
+                @else
+                    <span class="status-badge-lg status-rejected"><i class="bi bi-x-circle-fill"></i> Rejected</span>
                 @endif
-
-                @if ($user->faculty)
-                    <div style="margin-bottom: 30px;">
-                        <h6 style="color: #cbd5e1; font-weight: 700; margin-bottom: 15px;"><i class="bi bi-person-badge"></i> Faculty Information</h6>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Faculty ID</label>
-                                <div style="color: #e2e8f0;">{{ $user->faculty->faculty_id }}</div>
-                            </div>
-                            <div>
-                                <label style="color: #94a3b8; font-size: 0.85rem; display: block; margin-bottom: 5px;">Department</label>
-                                <div style="color: #e2e8f0;">{{ $user->faculty->department }}</div>
-                            </div>
-                        </div>
-                    </div>
+            </div>
+            <div class="text-secondary small d-flex align-items-center gap-3 flex-wrap">
+                <span><i class="bi bi-envelope me-1 text-primary"></i>{{ $user->email }}</span>
+                @if($user->phone)
+                    <span><i class="bi bi-telephone me-1 text-primary"></i>{{ $user->phone }}</span>
                 @endif
-
-                @if ($user->approval_status === 'rejected' && $user->rejection_reason)
-                    <hr style="border-color: rgba(148, 163, 184, 0.2); margin: 30px 0;">
-                    <div style="background-color: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 15px; border-radius: 4px;">
-                        <label style="color: #f87171; font-weight: 700; display: block; margin-bottom: 8px;"><i class="bi bi-info-circle"></i> Rejection Reason</label>
-                        <p style="color: #cbd5e1; margin: 0;">{{ $user->rejection_reason }}</p>
-                    </div>
-                @endif
-
-                @if ($user->approved_by)
-                    <hr style="border-color: rgba(148, 163, 184, 0.2); margin: 30px 0;">
-                    <div style="background-color: rgba(99, 102, 241, 0.1); border-left: 4px solid #6366f1; padding: 15px; border-radius: 4px;">
-                        <label style="color: #a5b4fc; font-weight: 700; display: block; margin-bottom: 8px;"><i class="bi bi-check-circle"></i> Approval Details</label>
-                        <p style="color: #cbd5e1; margin: 0;">
-                            <strong>Approved by:</strong> {{ $user->approvedBy->name }} <br>
-                            <strong>Date:</strong> {{ $user->approved_at->format('M d, Y h:i A') }}
-                        </p>
-                    </div>
-                @endif
+                <span><i class="bi bi-calendar3 me-1 text-primary"></i>Registered {{ $user->created_at->format('M d, Y') }}</span>
             </div>
         </div>
     </div>
 
-    <!-- Action Panel -->
-    <div class="col-lg-4">
-        <div class="glass-card" style="position: sticky; top: 20px;">
-            <div class="card-body">
-                <h5 style="font-weight: 700; margin-bottom: 20px;"><i class="bi bi-sliders"></i> Actions</h5>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ route('admin.users.pending') }}" class="btn btn-white border shadow-sm rounded-pill px-3 py-2 fw-semibold text-secondary" style="font-size: 0.85rem;">
+            <i class="bi bi-arrow-left me-1"></i> Back to Queue
+        </a>
+        <a href="{{ route('admin.users.index') }}" class="btn btn-primary rounded-pill px-3 py-2 fw-bold" style="font-size: 0.85rem;">
+            <i class="bi bi-people me-1"></i> All Users
+        </a>
+    </div>
+</div>
 
-                @if ($user->approval_status === 'pending')
-                    <form action="{{ route('admin.users.approve', $user) }}" method="POST" style="margin-bottom: 15px;">
-                        @csrf
-                        <button type="submit" class="btn btn-success w-100" style="padding: 12px; font-weight: 600;">
-                            <i class="bi bi-check-circle"></i> Approve Registration
-                        </button>
-                    </form>
-
-                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal" style="padding: 12px; font-weight: 600;">
-                        <i class="bi bi-x-circle"></i> Reject Registration
-                    </button>
-                @else
-                    <div style="background-color: rgba(99, 102, 241, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
-                        <p style="color: #cbd5e1; margin: 0;">This registration has already been {{ $user->approval_status }}.</p>
+<div class="row g-4">
+    <!-- Left Column: User Profile Details -->
+    <div class="col-lg-8">
+        <!-- Card 1: Account Information -->
+        <div class="profile-card mb-4">
+            <h6 class="fw-bold mb-4" style="color: #1e293b;">
+                <i class="bi bi-person-lines-fill text-primary me-2"></i>Account & Contact Details
+            </h6>
+            
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="info-label">Full Name</div>
+                    <div class="info-value">{{ $user->name }}</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-label">Email Address</div>
+                    <div class="info-value">{{ $user->email }}</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-label">Member ID</div>
+                    <div class="info-value"><span class="badge bg-light text-dark border font-monospace" style="font-size:0.85rem;">{{ $memberCode }}</span></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-label">Account Status</div>
+                    <div class="info-value">
+                        @if($user->is_active ?? true)
+                            <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1"><i class="bi bi-check-circle me-1"></i> Active</span>
+                        @else
+                            <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1"><i class="bi bi-slash-circle me-1"></i> Inactive</span>
+                        @endif
                     </div>
-                @endif
-
-                <!-- Roles -->
-                <hr style="border-color: rgba(148, 163, 184, 0.2); margin: 25px 0;">
-                <h6 style="color: #cbd5e1; font-weight: 700; margin-bottom: 15px;"><i class="bi bi-shield-lock"></i> Assigned Roles</h6>
-                <div>
-                    @forelse ($user->roles as $role)
-                        <span style="
-                            display: inline-block;
-                            padding: 5px 10px;
-                            border-radius: 4px;
-                            background-color: rgba(99, 102, 241, 0.2);
-                            color: #a5b4fc;
-                            font-size: 0.85rem;
-                            margin-bottom: 8px;
-                            margin-right: 8px;
-                        ">{{ $role->name }}</span>
-                    @empty
-                        <p style="color: #94a3b8; font-size: 0.9rem;">No roles assigned yet</p>
-                    @endforelse
+                </div>
+                <div class="col-md-6">
+                    <div class="info-label">Registered Date</div>
+                    <div class="info-value">{{ $user->created_at->format('M d, Y h:i A') }} <span class="text-secondary small font-normal">({{ $user->created_at->diffForHumans() }})</span></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-label">Assigned Roles</div>
+                    <div class="info-value">
+                        @forelse($user->roles as $role)
+                            <span class="badge bg-indigo-subtle text-indigo rounded-pill px-2 py-1" style="background:#e0e7ff; color:#4f46e5;">{{ ucfirst($role->name) }}</span>
+                        @empty
+                            <span class="text-secondary small">No roles assigned</span>
+                        @endforelse
+                    </div>
                 </div>
             </div>
+
+            <!-- Role Profiles (Student / Faculty / Staff) -->
+            @if ($user->student)
+                <hr class="my-4" style="border-color: #f1f5f9;">
+                <h6 class="fw-bold mb-3" style="color: #1e293b;">
+                    <i class="bi bi-mortarboard-fill text-warning me-2"></i>Student Academic Profile
+                </h6>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="info-label">Student / Enrollment ID</div>
+                        <div class="info-value">{{ $user->student->student_id ?? $user->student->enrollment_id ?? 'N/A' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-label">Department</div>
+                        <div class="info-value">{{ $user->student->department ?? 'General' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-label">Semester</div>
+                        <div class="info-value">{{ $user->student->semester ?? 'N/A' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-label">Faculty</div>
+                        <div class="info-value">{{ $user->student->faculty ?? 'N/A' }}</div>
+                    </div>
+                </div>
+            @endif
+
+            @if ($user->faculty)
+                <hr class="my-4" style="border-color: #f1f5f9;">
+                <h6 class="fw-bold mb-3" style="color: #1e293b;">
+                    <i class="bi bi-person-badge-fill text-info me-2"></i>Faculty Academic Profile
+                </h6>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="info-label">Faculty Code / ID</div>
+                        <div class="info-value">{{ $user->faculty->faculty_id ?? $user->faculty->faculty_code ?? 'N/A' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-label">Department</div>
+                        <div class="info-value">{{ $user->faculty->department ?? 'General' }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-label">Designation</div>
+                        <div class="info-value">{{ $user->faculty->designation ?? 'Faculty Member' }}</div>
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        <!-- Card 2: Rejection Reason / Approval Info -->
+        @if ($user->approval_status === 'rejected' && $user->rejection_reason)
+            <div class="p-4 rounded-4 mb-4" style="background: #fff5f5; border: 1px solid #fee2e2;">
+                <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Registration Rejection Reason</h6>
+                <p class="text-dark mb-0" style="font-size: 0.92rem; line-height: 1.5;">{{ $user->rejection_reason }}</p>
+            </div>
+        @endif
+
+        @if ($user->approved_by)
+            <div class="p-4 rounded-4 mb-4" style="background: #f0fdf4; border: 1px solid #dcfce7;">
+                <h6 class="fw-bold text-success mb-2"><i class="bi bi-shield-check me-2"></i>Approval Audit Log</h6>
+                <div class="text-dark small">
+                    Approved by <strong>{{ $user->approvedBy->name ?? 'Administrator' }}</strong> on 
+                    <strong>{{ $user->approved_at ? $user->approved_at->format('M d, Y h:i A') : 'N/A' }}</strong>
+                </div>
+            </div>
+        @endif
+
+        <!-- Card 3: Recent Borrowing History -->
+        @if(isset($borrowingHistory) && $borrowingHistory->count() > 0)
+            <div class="profile-card">
+                <h6 class="fw-bold mb-4" style="color: #1e293b;">
+                    <i class="bi bi-clock-history text-indigo me-2"></i>Recent Borrowing Transactions
+                </h6>
+                <div class="table-responsive">
+                    <table class="table align-middle" style="font-size: 0.85rem;">
+                        <thead>
+                            <tr class="text-secondary uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">
+                                <th>Book Title</th>
+                                <th>Issue Date</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($borrowingHistory as $br)
+                                <tr>
+                                    <td class="fw-semibold text-dark">{{ $br->bookCopy->book->title ?? 'Library Book' }}</td>
+                                    <td class="text-secondary">{{ \Carbon\Carbon::parse($br->issue_date)->format('M d, Y') }}</td>
+                                    <td class="text-secondary">{{ \Carbon\Carbon::parse($br->due_date)->format('M d, Y') }}</td>
+                                    <td>
+                                        @if($br->status === 'issued')
+                                            <span class="badge bg-success-subtle text-success rounded-pill">Issued</span>
+                                        @elseif($br->status === 'overdue')
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill">Overdue</span>
+                                        @else
+                                            <span class="badge bg-light text-secondary rounded-pill">Returned</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+    </div>
+
+    <!-- Right Column: Administrative Action Sidebar -->
+    <div class="col-lg-4">
+        <div class="profile-card" style="position: sticky; top: 20px;">
+            <h6 class="fw-bold mb-4" style="color: #1e293b;">
+                <i class="bi bi-sliders text-primary me-2"></i>Administrative Actions
+            </h6>
+
+            @if ($user->approval_status === 'pending')
+                <div class="p-3 mb-4 rounded-3" style="background: #fffbeb; border: 1px solid #fef3c7;">
+                    <div class="d-flex align-items-center gap-2 text-warning mb-1" style="font-size: 0.85rem;">
+                        <i class="bi bi-hourglass-split"></i> <strong>Approval Required</strong>
+                    </div>
+                    <span class="text-secondary small">This user is waiting for approval to access system features.</span>
+                </div>
+
+                <form action="{{ route('admin.users.approve', $user) }}" method="POST" class="mb-3">
+                    @csrf
+                    <button type="submit" class="btn-approve-glow d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-check-circle-fill"></i> Approve Registration
+                    </button>
+                </form>
+
+                <button type="button" class="btn-reject-glow d-flex align-items-center justify-content-center gap-2 mb-4" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                    <i class="bi bi-x-circle-fill"></i> Reject Registration
+                </button>
+            @else
+                <div class="p-3 mb-4 rounded-3 text-center" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                    <span class="text-secondary small d-block mb-1">Current Approval Status</span>
+                    <strong class="text-dark d-block" style="font-size: 1rem;">
+                        {{ ucfirst($user->approval_status) }}
+                    </strong>
+                </div>
+
+                <!-- Re-Approve / Action toggles for non-pending -->
+                @if($user->approval_status === 'rejected')
+                    <form action="{{ route('admin.users.approve', $user) }}" method="POST" class="mb-3">
+                        @csrf
+                        <button type="submit" class="btn-approve-glow d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-check-circle-fill"></i> Re-Approve User
+                        </button>
+                    </form>
+                @endif
+            @endif
+
+            @if($user->approval_status === 'approved')
+                <!-- Member Pass & QR Code Card -->
+                <div class="p-3 mb-4 rounded-3 text-center" style="background: rgba(99, 102, 241, 0.05); border: 1px dashed rgba(99, 102, 241, 0.3);">
+                    <div class="d-flex justify-content-center mb-2">
+                        <img src="{{ $user->qr_code_url }}" alt="Member QR Code" style="width: 100px; height: 100px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; padding: 4px;">
+                    </div>
+                    <div class="font-monospace fw-bold text-dark mb-1" style="font-size: 0.85rem;">{{ $memberCode }}</div>
+                    <small class="text-muted d-block mb-3" style="font-size: 0.72rem;">Encodes Full Patron Profile &amp; Verification</small>
+                    <button type="button" class="btn btn-sm btn-primary-glow w-100 rounded-pill d-inline-flex align-items-center justify-content-center gap-2" data-bs-toggle="modal" data-bs-target="#libraryCardModal">
+                        <i class="bi bi-qr-code"></i> Print Digital Library Pass
+                    </button>
+                </div>
+            @endif
+
+            <!-- Account Activation Toggles -->
+            <hr class="my-4" style="border-color: #f1f5f9;">
+            
+            <h6 class="fw-bold mb-3" style="color: #1e293b; font-size: 0.88rem;">
+                <i class="bi bi-shield-lock me-2 text-indigo"></i>Account Settings
+            </h6>
+
+            @if($user->is_active ?? true)
+                <form action="{{ route('admin.users.deactivate', $user) }}" method="POST" class="mb-2">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-warning text-dark w-100 rounded-3 fw-bold btn-sm py-2">
+                        <i class="bi bi-slash-circle me-1"></i> Deactivate Account
+                    </button>
+                </form>
+            @else
+                <form action="{{ route('admin.users.activate', $user) }}" method="POST" class="mb-2">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-success w-100 rounded-3 fw-bold btn-sm py-2">
+                        <i class="bi bi-check-circle me-1"></i> Activate Account
+                    </button>
+                </form>
+            @endif
+
+            <form action="{{ route('admin.users.reset-password', $user) }}" method="POST" class="mt-2" onsubmit="return confirm('Send password reset email to {{ $user->email }}?');">
+                @csrf
+                <button type="submit" class="btn btn-light border text-secondary w-100 rounded-3 fw-semibold btn-sm py-2">
+                    <i class="bi bi-key me-1"></i> Reset Password
+                </button>
+            </form>
         </div>
     </div>
 </div>
 
 <!-- Reject Modal -->
-<div class="modal fade" id="rejectModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content" style="background-color: rgba(15, 15, 26, 0.95); border: 1px solid rgba(99, 102, 241, 0.3);">
-            <div class="modal-header" style="border-bottom: 1px solid rgba(99, 102, 241, 0.3);">
-                <h5 class="modal-title" style="color: #f1f5f9;">Reject Registration</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true" style="backdrop-filter: blur(6px);">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; background: #ffffff;">
+            <div class="modal-header border-bottom p-4">
+                <h5 class="modal-title fw-bold text-dark" id="rejectModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Reject User Registration
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="{{ route('admin.users.reject', $user) }}" method="POST">
                 @csrf
-                <div class="modal-body" style="padding: 20px;">
-                    <p style="color: #cbd5e1; margin-bottom: 20px;">
-                        Please provide a reason for rejecting <strong style="color: #e2e8f0;">{{ $user->name }}'s</strong> registration.
-                    </p>
-                    <label style="color: #cbd5e1; display: block; margin-bottom: 8px; font-weight: 600;">Rejection Reason</label>
-                    <textarea name="reason" class="form-control" rows="5" placeholder="Explain why this registration is being rejected..." style="background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.3); color: #e2e8f0; resize: vertical;" required></textarea>
-                    <small style="color: #94a3b8; display: block; margin-top: 8px;">This reason will be stored in the system.</small>
+                <div class="modal-body p-4">
+                    <p class="text-secondary small mb-3">Please state the reason for rejecting <strong>{{ $user->name }}</strong>'s registration application.</p>
+                    <div class="mb-3">
+                        <label for="reject_reason" class="form-label small fw-bold text-dark mb-1">Rejection Reason</label>
+                        <textarea name="reason" id="reject_reason" class="form-control" rows="4" placeholder="Explain why this registration is being rejected..." required style="border-radius: 10px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 0.88rem;"></textarea>
+                    </div>
                 </div>
-                <div class="modal-footer" style="border-top: 1px solid rgba(99, 102, 241, 0.3);">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">Reject Registration</button>
+                <div class="modal-footer border-top p-3">
+                    <button type="button" class="btn btn-sm btn-light fw-bold px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger fw-bold px-4" style="border-radius: 8px;">Confirm Rejection</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+<!-- Digital Library ID Card Modal -->
+<x-digital-library-card :user="$user" />
 
 @endsection

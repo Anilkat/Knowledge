@@ -28,11 +28,11 @@ class CirculationController extends Controller
     {
         $borrowings = Borrowing::with(['bookCopy.book.author', 'user'])
             ->orderBy('id', 'desc')
-            ->get();
+            ->paginate(10, ['*'], 'borrowings_page');
 
         $reservations = Reservation::with(['book.author', 'user'])
             ->orderBy('id', 'desc')
-            ->get();
+            ->paginate(10, ['*'], 'reservations_page');
 
         return view('circulation.index', compact('borrowings', 'reservations'));
     }
@@ -41,18 +41,47 @@ class CirculationController extends Controller
     {
         $request->validate([
             'user_id' => 'required|exists:users,id',
-            'book_id' => 'required|exists:books,id',
+            'book_id' => 'nullable|exists:books,id',
+            'copy_code' => 'nullable|string',
         ]);
 
-        $book = Book::findOrFail($request->book_id);
+        $copy = null;
+        if ($request->filled('copy_code')) {
+            $scannedCode = trim($request->copy_code);
+            $copy = BookCopy::with('book')
+                ->where('copy_code', $scannedCode)
+                ->where('status', 'available')
+                ->first();
 
-        // Check available copies
-        $copy = BookCopy::where('book_id', $book->id)
-            ->where('status', 'available')
-            ->first();
+            if (!$copy) {
+                // Try finding by book_code or ISBN if copy_code not exact
+                $bookByCode = Book::where('book_code', $scannedCode)
+                    ->orWhere('isbn', $scannedCode)
+                    ->first();
 
-        if (!$copy) {
-            return back()->with('error', 'No available copies for this book.');
+                if ($bookByCode) {
+                    $copy = BookCopy::where('book_id', $bookByCode->id)
+                        ->where('status', 'available')
+                        ->first();
+                }
+            }
+
+            if (!$copy) {
+                return back()->with('error', "No available copy found for barcode '{$scannedCode}'.");
+            }
+            $book = $copy->book;
+        } elseif ($request->filled('book_id')) {
+            $book = Book::findOrFail($request->book_id);
+            // Check available copies
+            $copy = BookCopy::where('book_id', $book->id)
+                ->where('status', 'available')
+                ->first();
+
+            if (!$copy) {
+                return back()->with('error', 'No available copies for this book.');
+            }
+        } else {
+            return back()->with('error', 'Please select a book or scan a book barcode.');
         }
 
         // Check borrowing limits
@@ -93,6 +122,20 @@ class CirculationController extends Controller
             'ip_address' => $request->ip()
         ]);
 
+        \App\Models\SystemLog::log(
+            'book_issued',
+            Auth::id() ?: $user->id,
+            Borrowing::class,
+            $borrowing->id,
+            [
+                'book_title' => $book->title,
+                'copy_code' => $copy->copy_code,
+                'borrower_name' => $user->name,
+                'borrower_id' => $user->id,
+                'due_date' => $borrowing->due_date
+            ]
+        );
+
         return back()->with('success', "Book '{$book->title}' issued successfully. Due: {$borrowing->due_date}");
     }
 
@@ -113,7 +156,7 @@ class CirculationController extends Controller
         $fineAmount = 0.00;
 
         if ($returnDate->gt($dueDate)) {
-            $overdueDays = $returnDate->diffInDays($dueDate);
+            $overdueDays = (int) round(abs($returnDate->diffInDays($dueDate)));
             $fineRate = (float) Setting::get('fine_rate', 10.00);
             $fineAmount = $overdueDays * $fineRate;
         }
@@ -145,6 +188,19 @@ class CirculationController extends Controller
             'details' => "Returned '{$borrowing->bookCopy->book->title}' (Copy: {$borrowing->bookCopy->copy_code}). Fine: Rs.{$fineAmount}",
             'ip_address' => $request->ip()
         ]);
+
+        \App\Models\SystemLog::log(
+            'book_returned',
+            Auth::id() ?: $borrowing->user_id,
+            Borrowing::class,
+            $borrowing->id,
+            [
+                'book_title' => $borrowing->bookCopy->book->title ?? 'Library Book',
+                'copy_code' => $borrowing->bookCopy->copy_code ?? 'N/A',
+                'borrower_id' => $borrowing->user_id,
+                'fine_amount' => $fineAmount
+            ]
+        );
 
         $msg = "Book returned successfully.";
         if ($fineAmount > 0) {
@@ -210,7 +266,40 @@ class CirculationController extends Controller
             'status' => 'pending'
         ]);
 
-        return back()->with('success', "Reservation placed for '{$book->title}'.");
+        // Send notification to librarians and admins
+        $librarians = \App\Models\User::whereHas('roles', function($q) {
+            $q->whereIn('name', ['librarian', 'admin']);
+        })->get();
+
+        foreach ($librarians as $librarian) {
+            \Illuminate\Support\Facades\DB::table('notifications')->insert([
+                'id' => (string) \Illuminate\Support\Str::uuid(),
+                'type' => 'App\Notifications\BookReservedNotification',
+                'notifiable_type' => 'App\Models\User',
+                'notifiable_id' => $librarian->id,
+                'data' => json_encode([
+                    'title' => 'New Book Reservation',
+                    'message' => Auth::user()->name . " has requested to reserve '" . $book->title . "'.",
+                    'book_title' => $book->title,
+                    'user_name' => Auth::user()->name,
+                    'user_id' => Auth::id(),
+                    'book_id' => $book->id,
+                    'created_at' => now()->toDateTimeString(),
+                ]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // Log Activity
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'Book Reserved',
+            'details' => Auth::user()->name . " reserved book '" . $book->title . "'",
+            'ip_address' => $request->ip(),
+        ]);
+
+        return back()->with('success', "Reservation placed for '{$book->title}'. The librarian has been notified.");
     }
 
     public function cancelReservation(Request $request)

@@ -44,6 +44,20 @@ class CategoryController extends Controller
     }
 
     /**
+     * Display category details and books
+     */
+    public function show(Category $category)
+    {
+        $category->loadCount('books');
+        $books = $category->books()
+            ->with(['author', 'location', 'copies'])
+            ->latest()
+            ->paginate(12);
+
+        return view('admin.categories.show', compact('category', 'books'));
+    }
+
+    /**
      * Edit category
      */
     public function edit(Category $category)

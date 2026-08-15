@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,6 +14,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    @livewireStyles
     <style>
         :root {
             --primary: #6366f1;
@@ -642,6 +643,19 @@
             display: flex; align-items: center; justify-content: center;
         }
 
+        /* Collapsed Sidebar */
+        @media (min-width: 769px) {
+            .sidebar.collapsed { width: 70px; }
+            .sidebar.collapsed .sidebar-brand small,
+            .sidebar.collapsed .nav-section,
+            .sidebar.collapsed .nav-link span,
+            .sidebar.collapsed .nav-toggle-chevron,
+            .sidebar.collapsed .nav-submenu,
+            .sidebar.collapsed .badge { display: none !important; }
+            .sidebar.collapsed .nav-link { text-align: center; justify-content: center; padding: 12px 0; }
+            .sidebar.collapsed ~ .main-content { margin-left: 70px; }
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             .sidebar { transform: translateX(-100%); }
@@ -658,20 +672,212 @@
 <body>
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <h2><i class="bi bi-book-half"></i> GyanKosh</h2>
-            <small>Smart Knowledge Mangement</small>
+        <div class="sidebar-brand d-flex align-items-center justify-content-between">
+            <div>
+                <h2 class="mb-0"><i class="bi bi-book-half"></i> GyanKosh</h2>
+                <small>Smart Knowledge Management</small>
+            </div>
+            <button class="btn btn-sm text-white-50 text-hover-white d-none d-md-block p-0 border-0 background-none ms-2" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Toggle Sidebar Alignment" style="font-size: 1.1rem; opacity: 0.7;">
+                <i class="bi bi-layout-sidebar-inset"></i>
+            </button>
         </div>
 
         <nav class="sidebar-nav">
-            <div class="nav-section">Main</div>
+            @if(Auth::user()?->hasRole('admin'))
+            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <i class="bi bi-house-door"></i> Dashboard
+            </a>
+
+            <a href="{{ route('admin.users.index') }}" class="nav-link nav-toggle {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#users-menu">
+                <i class="bi bi-people"></i> Users
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.users.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('admin.users.*') ? 'show' : '' }}" id="users-menu">
+                <li><a href="{{ route('admin.users.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.users.index') ? 'active' : '' }}"><i class="bi bi-person-check"></i> All Users</a></li>
+                <li><a href="{{ route('admin.users.pending') }}" class="nav-submenu-link {{ request()->routeIs('admin.users.pending') ? 'active' : '' }}"><i class="bi bi-hourglass-split"></i> Pending Approvals</a></li>
+            </ul>
+
+            <a href="{{ route('books.index') }}" class="nav-link nav-toggle {{ request()->routeIs('books.*', 'circulation.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#library-menu">
+                <i class="bi bi-journal-richtext"></i> Catalog &amp; Circulation
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('books.*', 'circulation.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('books.*', 'circulation.*') ? 'show' : '' }}" id="library-menu">
+                <li><a href="{{ route('books.index') }}" class="nav-submenu-link {{ request()->routeIs('books.index', 'books.show') ? 'active' : '' }}"><i class="bi bi-list-ul"></i> Book Catalog</a></li>
+                <li><a href="{{ route('books.create') }}" class="nav-submenu-link {{ request()->routeIs('books.create') ? 'active' : '' }}"><i class="bi bi-plus-circle"></i> Add Book</a></li>
+                <li><a href="{{ route('circulation.index') }}" class="nav-submenu-link {{ request()->routeIs('circulation.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i> Circulation</a></li>
+                <li><a href="{{ route('admin.categories.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Categories</a></li>
+                <li><a href="{{ route('admin.author.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.author.*') ? 'active' : '' }}"><i class="bi bi-person-badge"></i> Author</a></li>
+                <li><a href="{{ route('admin.publisher.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.publisher.*') ? 'active' : '' }}"><i class="bi bi-building"></i> Publisher</a></li>
+                <li><a href="{{ route('admin.location.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.location.*') ? 'active' : '' }}"><i class="bi bi-geo-alt"></i> Storage Locations</a></li>
+            </ul>
+
+            <a href="{{ route('research.index') }}" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
+                <i class="bi bi-file-earmark-text"></i> Project Reports
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="research-menu">
+                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Project Reports</a></li>
+                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
+            </ul>
+
+            <a href="{{ route('admin.reports.issues') }}" class="nav-link nav-toggle {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#reports-menu">
+                <i class="bi bi-bar-chart-line"></i> Reports
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.reports.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('admin.reports.*') ? 'show' : '' }}" id="reports-menu">
+                <li><a href="{{ route('admin.reports.issues') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.issues') ? 'active' : '' }}"><i class="bi bi-file-text"></i> Issues</a></li>
+                <li><a href="{{ route('admin.reports.overdue') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.overdue') ? 'active' : '' }}"><i class="bi bi-exclamation-circle"></i> Overdue</a></li>
+                <li><a href="{{ route('admin.reports.popular') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.popular') ? 'active' : '' }}"><i class="bi bi-star"></i> Popular Books</a></li>
+                <li><a href="{{ route('admin.reports.members') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.members') ? 'active' : '' }}"><i class="bi bi-activity"></i> Member Activity</a></li>
+                <li><a href="{{ route('admin.reports.inventory') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.inventory') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Inventory</a></li>
+                <li><a href="{{ route('admin.reports.fines') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.fines') ? 'active' : '' }}"><i class="bi bi-cash-coin"></i> Fines</a></li>
+            </ul>
+
+            <a href="{{ route('admin.transactions.index') }}" class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
+                <i class="bi bi-receipt"></i> Transactions
+            </a>
+            <a href="{{ route('admin.settings.index') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+
+            @elseif(Auth::user()?->hasRole('librarian'))
+            <!-- Dashboard -->
+            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+            </a>
+
+            <!-- Book Catalog -->
+            <a href="{{ route('books.index') }}" class="nav-link nav-toggle {{ request()->routeIs('books.*', 'admin.categories.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#librarian-catalog-menu">
+                <i class="bi bi-journal-richtext"></i> <span>Book Catalog</span>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('books.*', 'admin.categories.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('books.*', 'admin.categories.*') ? 'show' : '' }}" id="librarian-catalog-menu">
+                <li><a href="{{ route('books.index') }}" class="nav-submenu-link {{ request()->routeIs('books.index') ? 'active' : '' }}"><i class="bi bi-book"></i> All Books</a></li>
+                <li><a href="{{ route('books.create') }}" class="nav-submenu-link {{ request()->routeIs('books.create') ? 'active' : '' }}"><i class="bi bi-plus-circle"></i> Add Book</a></li>
+                <li><a href="{{ route('admin.categories.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i> Categories</a></li>
+            </ul>
+
+            <!-- Circulation -->
+            <a href="{{ route('circulation.index') }}" class="nav-link nav-toggle {{ request()->routeIs('circulation.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#librarian-circulation-menu">
+                <i class="bi bi-arrow-left-right"></i> <span>Circulation</span>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('circulation.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('circulation.*') ? 'show' : '' }}" id="librarian-circulation-menu">
+                <li><a href="{{ route('circulation.index') }}" class="nav-submenu-link {{ request()->routeIs('circulation.index') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i> Issue &amp; Return</a></li>
+                <li><a href="{{ route('admin.reports.overdue') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.overdue') ? 'active' : '' }}"><i class="bi bi-exclamation-triangle"></i> Overdue Items</a></li>
+                <li><a href="{{ route('admin.transactions.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i> Loan History</a></li>
+            </ul>
+
+            <!-- Project Reports -->
+            <a href="{{ route('research.index') }}" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#librarian-research-menu">
+                <i class="bi bi-file-earmark-text"></i> <span>Project Reports</span>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="librarian-research-menu">
+                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Projects</a></li>
+                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
+            </ul>
+
+            <!-- Reports -->
+            <a href="{{ route('admin.reports.issues') }}" class="nav-link nav-toggle {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#librarian-reports-menu">
+                <i class="bi bi-bar-chart-line"></i> <span>Reports</span>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.reports.*') ? 'rotated' : '' }}"></i>
+            </a>
+            <ul class="nav-submenu {{ request()->routeIs('admin.reports.*') ? 'show' : '' }}" id="librarian-reports-menu">
+                <li><a href="{{ route('admin.reports.issues') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.issues') ? 'active' : '' }}"><i class="bi bi-file-text"></i> Issue Report</a></li>
+                <li><a href="{{ route('admin.reports.overdue') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.overdue') ? 'active' : '' }}"><i class="bi bi-exclamation-circle"></i> Overdue Report</a></li>
+                <li><a href="{{ route('admin.reports.inventory') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.inventory') ? 'active' : '' }}"><i class="bi bi-box-seam"></i> Inventory Report</a></li>
+                <li><a href="{{ route('admin.reports.members') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.members') ? 'active' : '' }}"><i class="bi bi-activity"></i> Member Activity</a></li>
+            </ul>
+
+            <!-- Members -->
+            <a href="{{ route('staff.students.index') }}" class="nav-link {{ request()->routeIs('staff.students.*') ? 'active' : '' }}">
+                <i class="bi bi-people"></i> <span>Members</span>
+            </a>
+
+            <!-- Profile -->
+            <a href="{{ route('student.profile') }}" class="nav-link {{ request()->routeIs('student.profile') ? 'active' : '' }}">
+                <i class="bi bi-person-circle"></i> <span>Profile</span>
+            </a>
+
+            @elseif(Auth::user()?->hasRole('staff') || Auth::user()?->hasRole('faculty') || Auth::user()?->staff || Auth::user()?->faculty)
+            <!-- Dashboard -->
+            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <i class="bi bi-house-door"></i> <span>Dashboard</span>
+            </a>
+            
+            <!-- Courses -->
+            <a href="{{ route('staff.courses.index') }}" class="nav-link {{ request()->routeIs('staff.courses.*') ? 'active' : '' }}">
+                <i class="bi bi-journal-bookmark"></i> <span>My Courses</span>
+            </a>
+
+            <!-- Students -->
+            <a href="{{ route('staff.students.index') }}" class="nav-link {{ request()->routeIs('staff.students.*') ? 'active' : '' }}">
+                <i class="bi bi-mortarboard"></i> <span>Students</span>
+            </a>
+        
+            <!-- Learning Resources -->
+            <a href="{{ route('staff.resources.index') }}" class="nav-link {{ request()->routeIs('staff.resources.*') ? 'active' : '' }}">
+                <i class="bi bi-folder2-open"></i> <span>Learning Resources</span>
+            </a>
+        
+            <!-- Assignments -->
+            <a href="{{ route('staff.assignments.index') }}" class="nav-link {{ request()->routeIs('staff.assignments.*') ? 'active' : '' }}">
+                <i class="bi bi-pencil-square"></i> <span>Assignments</span>
+            </a>
+
+            <!-- Digital Library Catalog -->
+            <a href="{{ route('books.index') }}" class="nav-link {{ request()->routeIs('books.*') ? 'active' : '' }}">
+                <i class="bi bi-book-half"></i> <span>Book Catalog</span>
+            </a>
+
+            <!-- Research Repository -->
+            <a href="{{ route('research.index') }}" class="nav-link {{ request()->routeIs('research.*') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-text"></i> <span>Project Reports</span>
+            </a>
+            @elseif(Auth::user()?->hasRole('student') || Auth::user()?->student)
+            <!-- Dashboard -->
+            <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <i class="bi bi-house-door"></i> <span>Dashboard</span>
+            </a>
+
+            <!-- Book Catalog -->
+            <a href="{{ route('books.index') }}" class="nav-link {{ request()->routeIs('books.*') ? 'active' : '' }}">
+                <i class="bi bi-journal-album"></i> <span>Book Catalog</span>
+            </a>
+
+            <!-- Borrowed Books -->
+            <a href="{{ route('student.library.borrowed') }}" class="nav-link {{ request()->routeIs('student.library.borrowed') ? 'active' : '' }}">
+                <i class="bi bi-arrow-left-right"></i> <span>Borrowed Books</span>
+            </a>
+
+            <!-- Study Resources -->
+            <a href="{{ route('student.study-resources.index') }}" class="nav-link {{ request()->routeIs('student.study-resources.*') ? 'active' : '' }}">
+                <i class="bi bi-folder2-open"></i> <span>Study Resources</span>
+            </a>
+
+            <!-- Assignments -->
+            <a href="{{ route('student.assignments.index') }}" class="nav-link {{ request()->routeIs('student.assignments.*') ? 'active' : '' }}">
+                <i class="bi bi-pencil-square"></i> <span>Assignments</span>
+            </a>
+
+            <!-- Project Reports -->
+            <a href="{{ route('research.index') }}" class="nav-link {{ request()->routeIs('research.*') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-text"></i> <span>Project Reports</span>
+            </a>
+
+            <!-- My Profile -->
+            <a href="{{ route('student.profile') }}" class="nav-link {{ request()->routeIs('student.profile') ? 'active' : '' }}">
+                <i class="bi bi-person-circle"></i> <span>My Profile</span>
+            </a>
+
+            @else
             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid-1x2-fill"></i> Dashboard
             </a>
 
             @if(Auth::user()?->hasRole('admin'))
-            <div class="nav-section">Users Management</div>
-            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#users-menu">
+            <a href="{{ route('admin.users.index') }}" class="nav-link nav-toggle {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#users-menu">
                 <i class="bi bi-people"></i> Users
                 <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.users.*') ? 'rotated' : '' }}"></i>
             </a>
@@ -681,8 +887,7 @@
             </ul>
             @endif
 
-            <div class="nav-section">Library</div>
-            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('books.*', 'circulation.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#library-menu">
+            <a href="{{ route('books.index') }}" class="nav-link nav-toggle {{ request()->routeIs('books.*', 'circulation.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#library-menu">
                 <i class="bi bi-journal-richtext"></i> Catalog &amp; Circulation
                 <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('books.*', 'circulation.*') ? 'rotated' : '' }}"></i>
             </a>
@@ -698,19 +903,17 @@
                 @endif
             </ul>
 
-            <div class="nav-section">Research</div>
-            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
-                <i class="bi bi-file-earmark-text"></i> Research Papers
+            <a href="{{ route('research.index') }}" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
+                <i class="bi bi-file-earmark-text"></i> Project Reports
                 <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
             </a>
             <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="research-menu">
-                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Papers</a></li>
-                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Paper</a></li>
+                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Project Reports</a></li>
+                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
             </ul>
 
             @if(Auth::user()?->hasRole('admin'))
-            <div class="nav-section">Reports</div>
-            <a href="#" class="nav-link nav-toggle {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#reports-menu">
+            <a href="{{ route('admin.reports.issues') }}" class="nav-link nav-toggle {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#reports-menu">
                 <i class="bi bi-bar-chart-line"></i> Reports
                 <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('admin.reports.*') ? 'rotated' : '' }}"></i>
             </a>
@@ -723,7 +926,7 @@
                 <li><a href="{{ route('admin.reports.fines') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.fines') ? 'active' : '' }}"><i class="bi bi-cash-coin"></i> Fines</a></li>
             </ul>
 
-            <div class="nav-section">Administration</div>
+            <!-- <div class="nav-section">Administration</div> -->
             <a href="{{ route('admin.transactions.index') }}" class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
                 <i class="bi bi-receipt"></i> Transactions
             </a>
@@ -732,10 +935,13 @@
             </a>
             @endif
 
-            <div class="nav-section">AI Tools</div>
+            @auth
+            <!-- <div class="nav-section">AI Tools</div>
             <a href="{{ route('chatbot.index') }}" class="nav-link {{ request()->routeIs('chatbot.*') ? 'active' : '' }}">
                 <i class="bi bi-chat-dots-fill"></i> AI Chatbot
-            </a>
+            </a> -->
+            @endauth
+            @endif
 
             @auth
             <div class="nav-section" style="margin-top: auto;">Account</div>
@@ -754,17 +960,84 @@
 
     <!-- Main Content -->
     <div class="main-content">
-        <header class="top-bar">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="btn-theme-toggle d-md-none" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
+        <header class="top-bar" style="background: transparent; border: none; padding: 24px 32px 10px;">
+            <div style="display: flex; align-items: center; gap: 12px; width: 30%;">
+                <button class="btn-theme-toggle me-2" onclick="if(window.innerWidth <= 768){ document.getElementById('sidebar').classList.toggle('mobile-open'); } else { document.getElementById('sidebar').classList.toggle('collapsed'); }" title="Toggle Sidebar">
                     <i class="bi bi-list"></i>
                 </button>
-                <h1>{{ $__env->yieldContent('title') ?: $__env->yieldContent('page-title') ?: 'Dashboard' }}</h1>
+                <h1 style="font-weight: 700; color: #1e293b; font-size: 1.4rem; margin: 0;">{{ $__env->yieldContent('title') ?: $__env->yieldContent('page-title') ?: 'Dashboard' }}</h1>
             </div>
-            <div class="top-actions">
-                <button class="btn-theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
-                    <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
-                </button>
+            
+            <div style="flex: 1; display: flex; justify-content: center;">
+                <form action="{{ route('global.search') }}" method="GET" style="position: relative; width: 100%; max-width: 450px;" id="global-search-form">
+                    <input type="text" name="q" id="global-search-input" value="{{ request('q') }}" placeholder="Search books, members, ISBN..." style="width: 100%; padding: 10px 40px 10px 20px; border-radius: 30px; border: none; background: #f1f5f9; color: #1e293b; font-size: 0.9rem; outline: none;" autocomplete="off">
+                    <button type="submit" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: none; background: none; color: #64748b; cursor: pointer; font-size: 0.95rem;">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    <!-- Floating Autocomplete Container -->
+                    <div id="global-search-dropdown" class="shadow-lg bg-white rounded-4 border border-light" style="display: none; position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 1060; max-height: 380px; overflow-y: auto; padding: 6px 0;"></div>
+                </form>
+            </div>
+
+            <div class="top-actions" style="width: 30%; justify-content: flex-end; gap: 24px;">
+                @auth
+                @php
+                    $unreadNotifications = \Illuminate\Support\Facades\DB::table('notifications')
+                        ->where('notifiable_type', 'App\Models\User')
+                        ->where('notifiable_id', Auth::id())
+                        ->whereNull('read_at')
+                        ->orderBy('created_at', 'desc')
+                        ->take(5)
+                        ->get();
+                    $unreadCount = $unreadNotifications->count();
+                @endphp
+                <div class="dropdown">
+                    <div style="position: relative; cursor: pointer;" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                        <i class="bi bi-bell" style="font-size: 1.2rem; color: #1e293b;"></i>
+                        @if($unreadCount > 0)
+                            <span style="position: absolute; top: 0px; right: 1px; width: 9px; height: 9px; background-color: #ef4444; border-radius: 50%; border: 2px solid white;"></span>
+                        @endif
+                    </div>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: 320px; border-radius: 14px; font-size: 0.84rem;">
+                        <li class="dropdown-header fw-bold text-dark d-flex justify-content-between align-items-center py-1">
+                            <span>Notifications</span>
+                            <span class="badge bg-primary rounded-pill">{{ $unreadCount }} New</span>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        @forelse($unreadNotifications as $n)
+                            @php $data = json_decode($n->data, true); @endphp
+                            <li class="p-2 border-bottom">
+                                <strong class="d-block text-dark mb-1" style="font-size: 0.85rem;">{{ $data['title'] ?? 'Notification' }}</strong>
+                                <span class="text-secondary d-block small mb-1" style="line-height: 1.3;">{{ $data['message'] ?? '' }}</span>
+                                <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ \Carbon\Carbon::parse($n->created_at)->diffForHumans() }}</small>
+                            </li>
+                        @empty
+                            <li class="p-3 text-center text-muted small">No new notifications</li>
+                        @endforelse
+                        <li class="text-center pt-2">
+                            <a href="{{ route('circulation.index') }}" class="small fw-semibold text-primary text-decoration-none">View Circulation Console</a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 12px; border-left: 1px solid #e2e8f0; padding-left: 24px;">
+                    <div style="text-align: right; line-height: 1.2;">
+                        <div style="font-weight: 600; font-size: 0.85rem; color: #1e293b;">{{ Auth::user()->name }}</div>
+                        <div style="font-size: 0.7rem; color: #64748b;">{{ ucfirst(Auth::user()->roles->first()?->name ?? 'User') }}</div>
+                    </div>
+                    @php
+                        $photoUrl = Auth::user()->student?->photo ? Storage::url(Auth::user()->student->photo) : (Auth::user()->photo ? Storage::url(Auth::user()->photo) : null);
+                        $initials = collect(explode(' ', Auth::user()->name))->map(function($segment) { return strtoupper(substr($segment, 0, 1)); })->take(2)->join('');
+                    @endphp
+                    @if($photoUrl)
+                        <img src="{{ $photoUrl }}" alt="Avatar" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #4f46e5;">
+                    @else
+                        <div style="width: 36px; height: 36px; border-radius: 50%; background-color: #4f46e5; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">
+                            {{ $initials }}
+                        </div>
+                    @endif
+                </div>
+                @endauth
             </div>
         </header>
 
@@ -866,12 +1139,16 @@
         // Sidebar collapsible sub-menus
         document.querySelectorAll('[data-toggle="submenu"]').forEach(function (link) {
             link.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('data-target'));
-                if (!target) return;
-                target.classList.toggle('show');
                 const chevron = this.querySelector('.nav-toggle-chevron');
-                if (chevron) chevron.classList.toggle('rotated');
+                const isChevron = chevron && (e.target === chevron || chevron.contains(e.target));
+                const href = this.getAttribute('href');
+                if (href === '#' || !href || href.startsWith('javascript:') || isChevron) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('data-target'));
+                    if (!target) return;
+                    target.classList.toggle('show');
+                    if (chevron) chevron.classList.toggle('rotated');
+                }
             });
         });
 
@@ -935,9 +1212,101 @@
             div.innerText = text;
             return div.innerHTML;
         }
+
+        // Global Search Autocomplete Script
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('global-search-input');
+            const searchDropdown = document.getElementById('global-search-dropdown');
+            let debounceTimer = null;
+
+            if (!searchInput || !searchDropdown) return;
+
+            searchInput.addEventListener('input', function() {
+                const query = this.value.trim();
+                clearTimeout(debounceTimer);
+
+                if (query.length < 2) {
+                    searchDropdown.style.display = 'none';
+                    searchDropdown.innerHTML = '';
+                    return;
+                }
+
+                debounceTimer = setTimeout(() => {
+                    fetch(`{{ route('global.search.suggest') }}?q=${encodeURIComponent(query)}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (!data || data.total === 0) {
+                                searchDropdown.innerHTML = `
+                                    <div class="px-3 py-2 text-center text-muted small">
+                                        No results found for "${escapeHtml(query)}"
+                                    </div>
+                                `;
+                                searchDropdown.style.display = 'block';
+                                return;
+                            }
+
+                            let html = '';
+                            const sections = [
+                                { key: 'users', title: 'Members', icon: 'bi-people text-success' },
+                                { key: 'books', title: 'Books', icon: 'bi-journal-bookmark text-primary' },
+                                { key: 'borrowings', title: 'Loans / Circulation', icon: 'bi-arrow-left-right text-warning' },
+                                { key: 'papers', title: 'Research Papers', icon: 'bi-file-earmark-medical text-info' },
+                                { key: 'categories', title: 'Categories', icon: 'bi-tags text-secondary' }
+                            ];
+
+                            sections.forEach(sec => {
+                                if (data[sec.key] && data[sec.key].length > 0) {
+                                    html += `
+                                        <div class="px-3 py-1 bg-light text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.5px;">
+                                            <i class="bi ${sec.icon} me-1"></i> ${sec.title}
+                                        </div>
+                                    `;
+                                    data[sec.key].forEach(item => {
+                                        html += `
+                                            <a href="${item.url}" class="d-flex align-items-center justify-content-between px-3 py-2 text-decoration-none text-dark hover-bg-light" style="font-size: 0.85rem; border-bottom: 1px solid #f8fafc;">
+                                                <div class="text-truncate me-2">
+                                                    <div class="fw-semibold text-truncate" style="max-width: 320px;">${escapeHtml(item.title)}</div>
+                                                    <div class="text-secondary small text-truncate" style="font-size: 0.75rem; max-width: 320px;">${escapeHtml(item.subtitle)}</div>
+                                                </div>
+                                                <span class="badge ${item.badge_class} rounded-pill" style="font-size: 0.68rem;">${item.badge}</span>
+                                            </a>
+                                        `;
+                                    });
+                                }
+                            });
+
+                            html += `
+                                <div class="p-2 text-center border-top">
+                                    <button type="submit" class="btn btn-sm btn-link text-primary text-decoration-none fw-bold small p-0">
+                                        View all ${data.total} result(s) <i class="bi bi-arrow-right"></i>
+                                    </button>
+                                </div>
+                            `;
+
+                            searchDropdown.innerHTML = html;
+                            searchDropdown.style.display = 'block';
+                        })
+                        .catch(err => console.debug('Search suggestion error:', err));
+                }, 250);
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+                    searchDropdown.style.display = 'none';
+                }
+            });
+
+            searchInput.addEventListener('focus', function() {
+                if (this.value.trim().length >= 2 && searchDropdown.children.length > 0) {
+                    searchDropdown.style.display = 'block';
+                }
+            });
+        });
     </script>
 
     @yield('scripts')
     @yield('extra-js')
+    @livewireScripts
 </body>
 </html>

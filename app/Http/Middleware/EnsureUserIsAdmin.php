@@ -15,8 +15,15 @@ class EnsureUserIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() && $request->user()->hasRole('admin')) {
-            return $next($request);
+        $user = $request->user();
+        if ($user) {
+            if ($user->hasRole('admin')) {
+                return $next($request);
+            }
+
+            if ($user->hasRole('librarian') && !$request->routeIs('admin.settings.*')) {
+                return $next($request);
+            }
         }
 
         abort(403, 'Unauthorized. Admin access required.');

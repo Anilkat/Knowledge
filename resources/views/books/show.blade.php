@@ -3,29 +3,60 @@
 
 @section('content')
 <div class="row mb-4 animate-in">
-    <div class="col-12">
+    <div class="col-12 d-flex justify-content-between align-items-center">
         <a href="{{ route('books.index') }}" class="btn-ghost text-decoration-none" style="display:inline-flex; align-items:center; gap:8px;">
             <i class="bi bi-arrow-left"></i> Back to Catalog
         </a>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary fw-bold rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" onclick="openBarcodeModal('{{ $book->isbn ?: $book->book_code }}', '{{ addslashes($book->title) }}', '{{ $book->book_code }}', '{{ $book->isbn }}', '{{ $book->location?->shelf ?? 'Main' }} - {{ $book->location?->rack ?? 'Rack 1' }}')">
+                <i class="bi bi-upc-scan fs-6"></i> Large Barcode Sticker
+            </button>
+            @if(Auth::user()->hasRole(['admin', 'librarian']))
+                <a href="{{ route('books.edit', $book->id) }}" class="btn-primary-glow" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                    <i class="bi bi-pencil-square"></i> Edit Book
+                </a>
+            @endif
+        </div>
     </div>
 </div>
 
 <div class="row g-4 animate-in">
-    <!-- Left Column: Cover & Key Info -->
+    <!-- Left Column: Cover, Barcode & Key Info -->
     <div class="col-lg-4 col-md-5">
         <div class="glass-card mb-4">
             <div class="card-body p-4 text-center">
                 <!-- Book Cover -->
-                <div class="mx-auto mb-4 d-flex align-items-center justify-content-center" style="width: 160px; height: 220px; background: linear-gradient(135deg, var(--bg-sidebar), rgba(99, 102, 241, 0.15)); border: 1px solid var(--border-subtle); border-radius: var(--radius); overflow: hidden; position: relative;">
+                <div class="mx-auto mb-4 d-flex flex-column align-items-center justify-content-center" style="width: 170px; height: 235px; background: linear-gradient(135deg, #1e40af, #2563eb, #3b82f6); border: 2px solid #60a5fa; border-radius: 14px; overflow: hidden; position: relative; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);">
                     @if($book->cover_image)
                         <img src="{{ asset('storage/' . $book->cover_image) }}" style="width: 100%; height: 100%; object-fit: cover;" alt="Cover">
                     @else
-                        <i class="bi bi-book text-muted" style="font-size: 3.5rem;"></i>
+                        <i class="bi bi-book text-white mb-2" style="font-size: 3.5rem;"></i>
+                        <span class="text-white fw-bold text-uppercase px-2 text-center" style="font-size: 0.68rem; letter-spacing: 0.05em; text-shadow: 0 1px 3px rgba(0,0,0,0.4);">{{ $book->category?->name ?? 'Library Book' }}</span>
                     @endif
                 </div>
 
                 <h5 style="font-weight: 800; margin-bottom: 2px;">{{ $book->book_code }}</h5>
-                <p class="text-secondary mb-3" style="font-size: 0.82rem; font-weight: 500;">ISBN: {{ $book->isbn }}</p>
+                <p class="text-secondary mb-3" style="font-size: 0.84rem; font-weight: 600;">ISBN: <span class="font-monospace text-dark">{{ $book->isbn }}</span></p>
+
+                <!-- Prominent Large Scannable Barcode Box -->
+                <div class="p-3 mb-3 rounded-3 shadow-sm text-center position-relative" style="background: #ffffff; border: 1.5px solid #e2e8f0;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <small class="text-muted fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.5px;">
+                            <i class="bi bi-upc-scan text-primary me-1"></i> Scannable Barcode
+                        </small>
+                        <button type="button" class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" style="font-size: 0.72rem;" onclick="openBarcodeModal('{{ $book->isbn ?: $book->book_code }}', '{{ addslashes($book->title) }}', '{{ $book->book_code }}', '{{ $book->isbn }}', '{{ $book->location?->shelf ?? 'Main' }} - {{ $book->location?->rack ?? 'Rack 1' }}')">
+                            <i class="bi bi-arrows-fullscreen me-1"></i>Enlarge
+                        </button>
+                    </div>
+                    
+                    <div class="d-flex justify-content-center align-items-center py-2" style="background: #ffffff; border-radius: 8px; overflow: hidden; min-height: 80px;">
+                        <svg id="mainBookBarcodeSvg" style="width: 100%; max-width: 270px; height: 75px; shape-rendering: crispEdges;"></svg>
+                    </div>
+                    <div class="font-monospace text-dark fw-bold mt-1" style="font-size: 0.85rem; letter-spacing: 2px;">
+                        {{ $book->isbn ?: $book->book_code }}
+                    </div>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">Compatible with 1D/2D Hardware & Camera Scanners</small>
+                </div>
 
                 <!-- Tags -->
                 <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
@@ -123,34 +154,69 @@
             </div>
         </div>
 
-        <!-- Book Copies Management / Status -->
+        <!-- Book Copies Management / Status with Prominent Barcodes -->
         <div class="glass-card">
             <div class="card-body p-4">
-                <h5 style="font-weight: 800; margin-bottom: 20px; color: var(--text-primary);"><i class="bi bi-qr-code-scan"></i> Book Copies & Status</h5>
+                <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+                    <h5 style="font-weight: 800; margin-bottom: 0; color: var(--text-primary);"><i class="bi bi-upc-scan me-2 text-primary"></i> Book Copies & Barcodes</h5>
+                    <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-2 rounded-pill" style="font-size: 0.78rem;">
+                        {{ $book->copies->count() }} Total {{ Str::plural('Copy', $book->copies->count()) }}
+                    </span>
+                </div>
 
                 <div class="table-responsive">
-                    <table class="table-modern w-100">
+                    <table class="table-modern w-100 align-middle">
                         <thead>
                             <tr>
-                                <th>Copy Barcode/QR</th>
+                                <th style="min-width: 220px;">Copy Barcode Sticker</th>
                                 <th>Status</th>
                                 <th>Date Tracked</th>
+                                @if(Auth::user()->hasRole(['admin', 'librarian']))
+                                    <th>Actions</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($book->copies as $copy)
                                 <tr>
-                                    <td style="font-weight: 600; font-size: 0.88rem; color: var(--text-primary);">
-                                        <i class="bi bi-upc-scan" style="color: var(--primary-light); margin-right: 6px;"></i> {{ $copy->copy_code }}
+                                    <td>
+                                        <!-- Large Scannable Barcode Badge for Copy -->
+                                        <div class="p-2 rounded-3 bg-white border shadow-sm d-inline-block text-center cursor-pointer" 
+                                             style="min-width: 200px; max-width: 220px; transition: transform 0.2s;"
+                                             onclick="openBarcodeModal('{{ $copy->copy_code }}', '{{ addslashes($book->title) }}', '{{ $book->book_code }}', '{{ $copy->copy_code }}', '{{ $book->location?->shelf ?? 'Main' }} - {{ $book->location?->rack ?? 'Rack 1' }}')"
+                                             title="Click to Enlarge & Print Barcode">
+                                            <div class="d-flex justify-content-center py-1">
+                                                <svg class="copy-barcode-svg" data-code="{{ $copy->copy_code }}" style="width: 100%; height: 50px; shape-rendering: crispEdges;"></svg>
+                                            </div>
+                                            <div class="d-flex align-items-center justify-content-between px-1 mt-1">
+                                                <span class="font-monospace fw-bold text-dark" style="font-size: 0.8rem; letter-spacing: 1px;">{{ $copy->copy_code }}</span>
+                                                <span class="text-primary small" style="font-size: 0.7rem;"><i class="bi bi-printer"></i> Print</span>
+                                            </div>
+                                        </div>
                                     </td>
                                     <td>
-                                        <span class="badge-status badge-{{ $copy->status }}">{{ $copy->status }}</span>
+                                        <span class="badge-status badge-{{ $copy->status }}">{{ ucfirst($copy->status) }}</span>
                                     </td>
                                     <td style="font-size: 0.83rem; color: var(--text-muted);">{{ $copy->updated_at->toDateString() }}</td>
+                                    @if(Auth::user()->hasRole(['admin', 'librarian']))
+                                        <td>
+                                            <form method="POST" action="{{ route('books.copies.status', $copy->id) }}" class="d-inline-flex align-items-center gap-2">
+                                                @csrf
+                                                @method('PUT')
+                                                <select name="status" class="form-select form-select-sm" style="width: 120px; font-size: 0.8rem; background-color: var(--surface); border-color: var(--border-subtle); color: var(--text-primary);">
+                                                    <option value="available" {{ $copy->status == 'available' ? 'selected' : '' }}>Available</option>
+                                                    <option value="lost" {{ $copy->status == 'lost' ? 'selected' : '' }}>Lost</option>
+                                                    <option value="damaged" {{ $copy->status == 'damaged' ? 'selected' : '' }}>Damaged</option>
+                                                    <option value="maintenance" {{ $copy->status == 'maintenance' ? 'selected' : '' }}>Maintenance</option>
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-primary" style="font-size: 0.8rem; padding: 4px 8px;">Update</button>
+                                            </form>
+                                        </td>
+                                    @endif
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="text-center py-3 text-muted">No individual copies registered.</td>
+                                    <td colspan="4" class="text-center py-4 text-muted">No individual copies registered.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -160,4 +226,153 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: Large High-Resolution Barcode Label & Print Sticker -->
+<div class="modal fade" id="largeBarcodeModal" tabindex="-1" aria-labelledby="largeBarcodeModalLabel" aria-hidden="true" style="backdrop-filter: blur(8px);">
+    <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden; background: #ffffff;">
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="largeBarcodeModalLabel">
+                    <i class="bi bi-upc-scan text-primary"></i> High-Resolution Barcode
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <!-- Printable Sticker Preview Container -->
+                <div id="printableBarcodeLabel" class="p-4 rounded-3 border mx-auto shadow-sm" style="background: #ffffff; max-width: 380px;">
+                    <div class="text-uppercase fw-bold text-muted small mb-1" style="font-size: 0.7rem; letter-spacing: 1px;">KNOWLEDGE LIBRARY CATALOG</div>
+                    <h6 class="fw-bold text-dark mb-1 text-truncate" id="modalBookTitle">{{ $book->title }}</h6>
+                    <div class="text-secondary small mb-3" style="font-size: 0.75rem;" id="modalLocationText">Location: {{ $book->location?->shelf ?? 'Main' }} ({{ $book->location?->rack ?? 'Rack 1' }})</div>
+                    
+                    <!-- Extra-Large Crisp Vector Barcode SVG -->
+                    <div class="d-flex justify-content-center align-items-center py-2 px-1" style="background: #ffffff;">
+                        <svg id="modalLargeBarcodeSvg" style="width: 100%; max-width: 340px; height: 95px; shape-rendering: crispEdges;"></svg>
+                    </div>
+                    
+                    <div class="font-monospace fw-bold text-dark fs-5 mt-1" id="modalBarcodeCode" style="letter-spacing: 3px;"></div>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    <i class="bi bi-check2-circle text-success me-1"></i>Ready for physical barcode label printing & optical scanner reading.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary fw-bold rounded-pill px-4 d-flex align-items-center gap-2" onclick="printBarcodeLabel()">
+                    <i class="bi bi-printer"></i> Print Barcode Sticker
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Styles for Crisp Thermal / Sticker Printing -->
+<style>
+@media print {
+    body * {
+        visibility: hidden !important;
+    }
+    #printableBarcodeLabel, #printableBarcodeLabel * {
+        visibility: visible !important;
+    }
+    #printableBarcodeLabel {
+        position: fixed !important;
+        left: 50% !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 100% !important;
+        max-width: 400px !important;
+        border: 2px solid #000 !important;
+        padding: 24px !important;
+        box-shadow: none !important;
+    }
+}
+</style>
+
+<!-- JsBarcode CDN for vector barcode rendering -->
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script>
+    let currentModalCode = "{{ $book->isbn ?: $book->book_code }}";
+
+    function renderAllBarcodes() {
+        if (typeof JsBarcode === 'undefined') return;
+
+        // 1. Render Main Book Barcode (Large, Crisp)
+        const mainSvg = document.getElementById('mainBookBarcodeSvg');
+        if (mainSvg) {
+            try {
+                const bookCode = "{{ $book->isbn ?: $book->book_code }}";
+                JsBarcode(mainSvg, bookCode, {
+                    format: "CODE128",
+                    lineColor: "#0f172a",
+                    width: 2.2,
+                    height: 68,
+                    displayValue: false,
+                    margin: 0
+                });
+            } catch (e) {
+                console.warn('Main barcode render warning:', e);
+            }
+        }
+
+        // 2. Render all individual copy barcodes
+        document.querySelectorAll('.copy-barcode-svg').forEach(function(svgEl) {
+            const code = svgEl.getAttribute('data-code');
+            if (code) {
+                try {
+                    JsBarcode(svgEl, code, {
+                        format: "CODE128",
+                        lineColor: "#0f172a",
+                        width: 1.8,
+                        height: 44,
+                        displayValue: false,
+                        margin: 0
+                    });
+                } catch (e) {
+                    console.warn('Copy barcode render warning for ' + code, e);
+                }
+            }
+        });
+    }
+
+    function openBarcodeModal(code, title, bookCode, isbn, location) {
+        currentModalCode = code;
+        document.getElementById('modalBookTitle').innerText = title;
+        document.getElementById('modalLocationText').innerText = 'Location: ' + location;
+        document.getElementById('modalBarcodeCode').innerText = code;
+
+        const modalSvg = document.getElementById('modalLargeBarcodeSvg');
+        if (modalSvg && typeof JsBarcode !== 'undefined') {
+            try {
+                JsBarcode(modalSvg, code, {
+                    format: "CODE128",
+                    lineColor: "#000000",
+                    width: 2.5,
+                    height: 85,
+                    displayValue: false,
+                    margin: 0
+                });
+            } catch (e) {
+                console.warn('Modal barcode render warning:', e);
+            }
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('largeBarcodeModal'));
+        modal.show();
+    }
+
+    function printBarcodeLabel() {
+        window.print();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        renderAllBarcodes();
+    });
+
+    // Re-render in case JsBarcode script loads asynchronously
+    window.addEventListener('load', function() {
+        renderAllBarcodes();
+    });
+</script>
 @endsection
+

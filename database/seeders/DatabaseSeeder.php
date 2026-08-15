@@ -35,6 +35,7 @@ class DatabaseSeeder extends Seeder
             'admin' => 'Super Admin',
             'librarian' => 'Librarian',
             'faculty' => 'Faculty Member',
+            'staff' => 'Academic Staff',
             'student' => 'Student Member',
             'guest' => 'Guest Visitor'
         ];
@@ -54,7 +55,9 @@ class DatabaseSeeder extends Seeder
             'manage-circulation' => 'Manage Book Issuing and Returns',
             'view-recommendations' => 'Receive Personalized Recommendations',
             'use-chatbot' => 'Interact with NLP Chatbot',
-            'view-analytics' => 'Access Learning & Circulation Analytics'
+            'view-analytics' => 'Access Learning & Circulation Analytics',
+            'manage-lms-resources' => 'Manage Academic LMS Resources',
+            'manage-lms-assignments' => 'Manage Academic LMS Assignments'
         ];
 
         $permModels = [];
@@ -85,6 +88,12 @@ class DatabaseSeeder extends Seeder
         $roleModels['student']->permissions()->attach([
             $permModels['view-recommendations']->id,
             $permModels['use-chatbot']->id,
+            $permModels['view-analytics']->id,
+        ]);
+        
+        $roleModels['staff']->permissions()->attach([
+            $permModels['manage-lms-resources']->id,
+            $permModels['manage-lms-assignments']->id,
             $permModels['view-analytics']->id,
         ]);
 
@@ -126,6 +135,21 @@ class DatabaseSeeder extends Seeder
             'email' => 'faculty@library.com',
             'phone' => '+977-9841234567',
             'contact_info' => 'Block C, Room 302',
+        ]);
+
+        $academicStaffUser = User::create([
+            'name' => 'Mr. Academic Staff',
+            'email' => 'staff@library.com',
+            'password' => Hash::make('password123'),
+        ]);
+        $academicStaffUser->roles()->attach($roleModels['staff']);
+        Staff::create([
+            'user_id' => $academicStaffUser->id,
+            'staff_id' => 'STF-001',
+            'name' => 'Mr. Academic Staff',
+            'role' => 'Lecturer',
+            'email' => 'staff@library.com',
+            'phone' => '+977-9800011223',
         ]);
 
         // Seed multiple Student users for Collaborative Filtering data
@@ -488,5 +512,7 @@ class DatabaseSeeder extends Seeder
             'value' => '30',
             'description' => 'Standard book loan duration for faculty (in days).'
         ]);
+
+        $this->call(GyankoshLmsSeeder::class);
     }
 }

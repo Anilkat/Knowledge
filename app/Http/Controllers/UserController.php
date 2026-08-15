@@ -42,7 +42,12 @@ class UserController extends Controller
             $query->whereHas('roles', fn($q) => $q->where('name', $request->role));
         }
 
-        $users = $query->paginate(20)->withQueryString();
+        $perPage = (int) $request->input('per_page', 10);
+        if (!in_array($perPage, [5, 10, 25, 50, 100])) {
+            $perPage = 10;
+        }
+
+        $users = $query->paginate($perPage)->withQueryString();
 
         $stats = [
             'total_users'    => User::count(),
@@ -104,21 +109,40 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        // Ensure phone & photo columns exist on users table
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'phone')) {
+            \Illuminate\Support\Facades\Schema::table('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $table->string('phone')->nullable();
+            });
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('users', 'photo')) {
+            \Illuminate\Support\Facades\Schema::table('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $table->string('photo')->nullable();
+            });
+        }
+
         $validated = $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'required|email|unique:users,email',
-            'phone'         => 'nullable|string|unique:users,phone',
+            'phone'         => 'nullable|string|max:50',
+            'photo'         => 'nullable|image|mimes:jpeg,png,jpg,gif,webp,svg|max:2048',
             'password'      => 'required|string|min:8|confirmed',
             'role'          => 'required|in:student,faculty,staff,admin',
             'department'    => 'nullable|string|max:255',
-            'enrollment_id' => 'nullable|string|unique:students,enrollment_id',
+            'enrollment_id' => 'nullable|string',
             'faculty_code'  => 'nullable|string',
         ]);
+
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $photoPath = $request->file('photo')->store('user_photos', 'public');
+        }
 
         $user = User::create([
             'name'            => $validated['name'],
             'email'           => $validated['email'],
             'phone'           => $validated['phone'] ?? null,
+            'photo'           => $photoPath,
             'member_id'       => $this->generateMemberId(),
             'password'        => Hash::make($validated['password']),
             'approval_status' => 'approved',
@@ -134,17 +158,39 @@ class UserController extends Controller
         }
 
         // Create role-specific profile
-        if ($validated['role'] === 'student' && !empty($validated['enrollment_id'])) {
+        if ($validated['role'] === 'student') {
+            $studentId = !empty($validated['enrollment_id']) ? $validated['enrollment_id'] : ('STU-' . date('Y') . '-' . str_pad($user->id, 4, '0', STR_PAD_LEFT));
             Student::create([
                 'user_id'       => $user->id,
-                'enrollment_id' => $validated['enrollment_id'],
-                'department'    => $validated['department'] ?? null,
+                'student_id'    => $studentId,
+                'enrollment_id' => $studentId,
+                'name'          => $validated['name'],
+                'email'         => $validated['email'],
+                'phone'         => $validated['phone'] ?? null,
+                'department'    => $validated['department'] ?? 'General',
+                'faculty'       => 'General',
+                'semester'      => '1st',
+                'photo'         => $photoPath,
             ]);
         } elseif ($validated['role'] === 'faculty') {
             Faculty::create([
                 'user_id'      => $user->id,
+                'faculty_id'   => $validated['faculty_code'] ?? ('FAC-' . str_pad($user->id, 4, '0', STR_PAD_LEFT)),
+                'name'         => $validated['name'],
+                'email'        => $validated['email'],
+                'phone'        => $validated['phone'] ?? null,
                 'faculty_code' => $validated['faculty_code'] ?? null,
-                'department'   => $validated['department'] ?? null,
+                'department'   => $validated['department'] ?? 'General',
+                'designation'  => 'Faculty Member',
+            ]);
+        } elseif ($validated['role'] === 'staff') {
+            Staff::create([
+                'user_id'  => $user->id,
+                'staff_id' => 'STF-' . str_pad($user->id, 4, '0', STR_PAD_LEFT),
+                'name'     => $validated['name'],
+                'email'    => $validated['email'],
+                'phone'    => $validated['phone'] ?? null,
+                'role'     => 'Staff Member',
             ]);
         }
 
@@ -226,14 +272,17 @@ class UserController extends Controller
      */
     public function approve(User $user)
     {
+        $memberId = $user->member_id ?: $user->formatted_member_id;
+
         $user->update([
-            'approval_status' => 'approved',
-            'approved_at'     => now(),
-            'approved_by'     => Auth::id(),
+            'member_id'        => $memberId,
+            'approval_status'  => 'approved',
+            'approved_at'      => now(),
+            'approved_by'      => Auth::id(),
             'rejection_reason' => null,
         ]);
 
-        return redirect()->back()->with('success', "User '{$user->name}' approved.");
+        return redirect()->back()->with('success', "User '{$user->name}' approved. Member ID: {$memberId} & QR Code generated.");
     }
 
     /**

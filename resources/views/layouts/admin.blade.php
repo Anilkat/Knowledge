@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Panel') - Knowledge Library</title>
+    <title>@yield('title', 'Admin Panel') - KyanKosh</title>
     
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -387,7 +387,7 @@
 
             <!-- User Management -->
             <li class="menu-item">
-                <a href="#" class="menu-link" data-toggle="submenu" data-target="#users-menu">
+                <a href="{{ route('admin.users.index') }}" class="menu-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#users-menu">
                     <i class="bi bi-people"></i> Users
                     <i class="bi bi-chevron-down ms-auto" style="font-size: 12px;"></i>
                 </a>
@@ -399,7 +399,7 @@
 
             <!-- Book Management -->
             <li class="menu-item">
-                <a href="#" class="menu-link" data-toggle="submenu" data-target="#books-menu">
+                <a href="{{ route('books.index') }}" class="menu-link" data-toggle="submenu" data-target="#books-menu">
                     <i class="bi bi-book-half"></i> Books
                     <i class="bi bi-chevron-down ms-auto" style="font-size: 12px;"></i>
                 </a>
@@ -419,7 +419,7 @@
 
             <!-- Reports -->
             <li class="menu-item">
-                <a href="#" class="menu-link" data-toggle="submenu" data-target="#reports-menu">
+                <a href="{{ route('admin.reports.issues') }}" class="menu-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#reports-menu">
                     <i class="bi bi-bar-chart"></i> Reports
                     <i class="bi bi-chevron-down ms-auto" style="font-size: 12px;"></i>
                 </a>
@@ -508,9 +508,14 @@
         // Sidebar menu toggle
         document.querySelectorAll('[data-toggle="submenu"]').forEach(link => {
             link.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('data-target'));
-                target.classList.toggle('show');
+                const chevron = this.querySelector('.bi-chevron-down');
+                const isChevron = chevron && (e.target === chevron || chevron.contains(e.target));
+                const href = this.getAttribute('href');
+                if (href === '#' || !href || href.startsWith('javascript:') || isChevron) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('data-target'));
+                    if (target) target.classList.toggle('show');
+                }
             });
         });
 

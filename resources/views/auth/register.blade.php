@@ -87,8 +87,8 @@
     <div class="register-container">
         <div class="register-card">
             <div class="brand">
-                <h1><i class="bi bi-book-half"></i> Knowledge AI</h1>
-                <p>Create your library account</p>
+                <h1><i class="bi bi-book-half"></i> Gyankosh Smart Knowledge Management System</h1>
+                <p>Create your Account</p>
             </div>
 
             @if($errors->any())
@@ -125,38 +125,36 @@
                     <select name="role" id="roleSelect" required onchange="toggleRoleFields()">
                         <option value="student" {{ old('role') == 'student' ? 'selected' : '' }}>Student</option>
                         <option value="faculty" {{ old('role') == 'faculty' ? 'selected' : '' }}>Faculty</option>
+                        <option value="staff" {{ old('role') == 'staff' ? 'selected' : '' }}>Staff</option>
                     </select>
                 </div>
-                <div class="form-group">
+                
+                <div class="form-group" id="departmentField">
                     <label>Department</label>
-                    <input type="text" name="department" value="{{ old('department') }}" placeholder="e.g. Computer Science & Engineering" required>
+                    <input type="text" name="department" id="departmentInput" value="{{ old('department') }}" placeholder="e.g. Computer Science & Engineering">
                 </div>
 
                 <!-- Student fields -->
                 <div id="studentFields" class="conditional-field show">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Student ID</label>
-                            <input type="text" name="student_id" value="{{ old('student_id') }}" placeholder="STU-XXX">
-                        </div>
-                        <div class="form-group">
-                            <label>Semester</label>
-                            <input type="text" name="semester" value="{{ old('semester') }}" placeholder="e.g. 6th">
-                        </div>
+                    <div class="form-group">
+                        <label>Semester</label>
+                        <input type="text" name="semester" value="{{ old('semester') }}" placeholder="e.g. 6th">
                     </div>
                 </div>
 
                 <!-- Faculty fields -->
                 <div id="facultyFields" class="conditional-field">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Faculty ID</label>
-                            <input type="text" name="faculty_id" value="{{ old('faculty_id') }}" placeholder="FAC-XXX">
-                        </div>
-                        <div class="form-group">
-                            <label>Designation</label>
-                            <input type="text" name="designation" value="{{ old('designation') }}" placeholder="e.g. Professor">
-                        </div>
+                    <div class="form-group">
+                        <label>Designation</label>
+                        <input type="text" name="designation" value="{{ old('designation') }}" placeholder="e.g. Professor">
+                    </div>
+                </div>
+
+                <!-- Staff fields -->
+                <div id="staffFields" class="conditional-field">
+                    <div class="form-group">
+                        <label>Job Role</label>
+                        <input type="text" name="job_role" value="{{ old('job_role') }}" placeholder="e.g. Librarian">
                     </div>
                 </div>
 
@@ -174,6 +172,14 @@
             const role = document.getElementById('roleSelect').value;
             document.getElementById('studentFields').classList.toggle('show', role === 'student');
             document.getElementById('facultyFields').classList.toggle('show', role === 'faculty');
+            document.getElementById('staffFields').classList.toggle('show', role === 'staff');
+            
+            const deptField = document.getElementById('departmentField');
+            if(role === 'staff') {
+                deptField.style.display = 'none';
+            } else {
+                deptField.style.display = 'block';
+            }
         }
         toggleRoleFields();
     </script>

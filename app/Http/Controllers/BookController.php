@@ -31,17 +31,22 @@ class BookController extends Controller
         $searchType = $request->input('type', 'keyword'); // keyword or semantic
 
         if ($query) {
+            $cleanIsbn = preg_replace('/[^0-9X]/i', '', $query);
+
             if ($searchType === 'semantic') {
                 // Prepare books for vector search
-                $booksData = Book::with(['author', 'subject', 'category'])->get()->map(function($b) {
+                $booksData = Book::with(['author', 'subject', 'category', 'copies'])->get()->map(function($b) {
                     return [
                         'id' => $b->id,
                         'title' => $b->title,
                         'subtitle' => $b->subtitle,
-                        'author' => $b->author->name,
-                        'subject' => $b->subject->name,
+                        'author' => $b->author->name ?? '',
+                        'subject' => $b->subject->name ?? '',
                         'description' => $b->description,
-                        'keywords' => $b->keywords
+                        'keywords' => $b->keywords,
+                        'isbn' => $b->isbn,
+                        'book_code' => $b->book_code,
+                        'copies' => $b->copies->pluck('copy_code')->join(', ')
                     ];
                 })->toArray();
 
@@ -50,7 +55,7 @@ class BookController extends Controller
                 
                 // Fetch books maintaining the search rank order
                 if (!empty($bookIds)) {
-                    $books = Book::with(['author', 'subject', 'category', 'location'])
+                    $books = Book::with(['author', 'subject', 'category', 'location', 'copies'])
                         ->whereIn('id', $bookIds)
                         ->get()
                         ->sortBy(function($b) use ($bookIds) {
@@ -67,19 +72,72 @@ class BookController extends Controller
                     $books = collect();
                 }
             } else {
-                // Standard keyword search
-                $books = Book::with(['author', 'subject', 'category', 'location'])
-                    ->where('title', 'like', "%{$query}%")
-                    ->orWhere('subtitle', 'like', "%{$query}%")
-                    ->orWhere('isbn', 'like', "%{$query}%")
-                    ->orWhere('keywords', 'like', "%{$query}%")
-                    ->orWhereHas('author', function($q) use ($query) {
-                        $q->where('name', 'like', "%{$query}%");
-                    })
-                    ->orWhereHas('subject', function($q) use ($query) {
-                        $q->where('name', 'like', "%{$query}%");
-                    })
-                    ->get();
+                // Standard search with explicit Location (Shelf/Rack/Section) intent detection
+                $isLocationQuery = (bool) preg_match('/(?i)\b(shelf|rack|section)\b/', $query);
+                $cleanShelf = trim(preg_replace('/(?i)\b(shelf|rack|section)\b/', '', $query));
+                $normalizedQuery = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $query));
+                $normalizedClean = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $cleanShelf));
+
+                $matchingLocationIds = [];
+                if ($isLocationQuery || !empty($cleanShelf)) {
+                    $matchingLocationIds = \App\Models\Location::where(function($lQ) use ($query, $cleanShelf, $normalizedQuery, $normalizedClean) {
+                        // Exact match or normalized string match (e.g. "shelfc" == "shelfc")
+                        $lQ->whereRaw("LOWER(REPLACE(shelf, ' ', '')) = ?", [$normalizedQuery])
+                           ->orWhereRaw("LOWER(REPLACE(CONCAT('shelf', shelf), ' ', '')) = ?", [$normalizedQuery])
+                           ->orWhereRaw("LOWER(REPLACE(rack, ' ', '')) = ?", [$normalizedQuery])
+                           ->orWhereRaw("LOWER(REPLACE(CONCAT('rack', rack), ' ', '')) = ?", [$normalizedQuery])
+                           ->orWhereRaw("LOWER(REPLACE(section, ' ', '')) = ?", [$normalizedQuery]);
+
+                        if (!empty($cleanShelf)) {
+                            $lQ->orWhereRaw("LOWER(TRIM(shelf)) = ?", [strtolower($cleanShelf)])
+                               ->orWhereRaw("LOWER(TRIM(rack)) = ?", [strtolower($cleanShelf)])
+                               ->orWhereRaw("LOWER(TRIM(section)) = ?", [strtolower($cleanShelf)]);
+                        }
+                    })->pluck('id')->toArray();
+                }
+
+                if ($isLocationQuery && !empty($matchingLocationIds)) {
+                    // Strict location match when user explicitly types "Shelf C", "Rack 1", etc.
+                    $books = Book::with(['author', 'publisher', 'subject', 'category', 'location', 'copies'])
+                        ->whereIn('location_id', $matchingLocationIds)
+                        ->latest()
+                        ->get();
+                } else {
+                    // Broad keyword search across title, ISBN, copy barcode (copy_code), book_code, author, publisher, subject, category & location
+                    $books = Book::with(['author', 'publisher', 'subject', 'category', 'location', 'copies'])
+                        ->where(function($bQ) use ($query, $cleanIsbn, $matchingLocationIds) {
+                            $bQ->where('title', 'like', "%{$query}%")
+                               ->orWhere('subtitle', 'like', "%{$query}%")
+                               ->orWhere('isbn', 'like', "%{$query}%")
+                               ->orWhere('book_code', 'like', "%{$query}%")
+                               ->orWhere('keywords', 'like', "%{$query}%")
+                               ->orWhereHas('copies', function($q) use ($query) {
+                                   $q->where('copy_code', 'like', "%{$query}%");
+                               })
+                               ->orWhereHas('author', function($q) use ($query) {
+                                   $q->where('name', 'like', "%{$query}%");
+                               })
+                               ->orWhereHas('publisher', function($q) use ($query) {
+                                   $q->where('name', 'like', "%{$query}%");
+                               })
+                               ->orWhereHas('subject', function($q) use ($query) {
+                                   $q->where('name', 'like', "%{$query}%");
+                               })
+                               ->orWhereHas('category', function($q) use ($query) {
+                                   $q->where('name', 'like', "%{$query}%");
+                               });
+
+                            if (!empty($cleanIsbn)) {
+                                $bQ->orWhereRaw("REPLACE(REPLACE(isbn, '-', ''), ' ', '') LIKE ?", ["%{$cleanIsbn}%"]);
+                            }
+
+                            if (!empty($matchingLocationIds)) {
+                                $bQ->orWhereIn('location_id', $matchingLocationIds);
+                            }
+                        })
+                        ->latest()
+                        ->get();
+                }
             }
 
             // Deduplicate books by title to prevent multiple editions/duplicates from showing up
@@ -97,11 +155,23 @@ class BookController extends Controller
                 ]);
             }
         } else {
-            $books = Book::with(['author', 'subject', 'category', 'location'])->get();
+            $books = Book::with(['author', 'subject', 'category', 'location', 'copies'])->latest()->get();
             $books = $books->unique(function ($book) {
                 return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $book->title));
             })->values();
         }
+
+        // Paginate 10 books per page
+        $page = \Illuminate\Pagination\Paginator::resolveCurrentPage('page');
+        $perPage = 10;
+        $currentPageSearchResults = $books->slice(($page - 1) * $perPage, $perPage)->values();
+        $books = new \Illuminate\Pagination\LengthAwarePaginator(
+            $currentPageSearchResults,
+            $books->count(),
+            $perPage,
+            $page,
+            ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath()]
+        );
 
         return view('books.index', compact('books', 'query', 'searchType'));
     }
@@ -171,6 +241,60 @@ class BookController extends Controller
         ]);
 
         return redirect()->route('books.index')->with('success', 'Book added successfully.');
+    }
+
+    public function edit(Book $book)
+    {
+        $authors = Author::all();
+        $publishers = Publisher::all();
+        $categories = Category::all();
+        $subjects = Subject::all();
+        $locations = Location::all();
+
+        return view('books.edit', compact('book', 'authors', 'publishers', 'categories', 'subjects', 'locations'));
+    }
+
+    public function update(Request $request, Book $book)
+    {
+        $validated = $request->validate([
+            'book_code' => 'required|string|unique:books,book_code,' . $book->id,
+            'isbn' => 'required|string|unique:books,isbn,' . $book->id,
+            'title' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:255',
+            'author_id' => 'required|exists:authors,id',
+            'publisher_id' => 'required|exists:publishers,id',
+            'subject_id' => 'required|exists:subjects,id',
+            'category_id' => 'required|exists:categories,id',
+            'location_id' => 'required|exists:locations,id',
+            'edition' => 'nullable|string',
+            'language' => 'required|string',
+            'publication_year' => 'nullable|integer',
+            'description' => 'nullable|string',
+            'keywords' => 'nullable|string',
+            'total_copies' => 'required|integer|min:1',
+            'cover_image' => 'nullable|image|max:2048'
+        ]);
+
+        $data = $request->except('cover_image');
+        $data['available_copies'] = $request->total_copies; // simplistic sync for this example
+
+        if ($request->hasFile('cover_image')) {
+            if ($book->cover_image) {
+                Storage::disk('public')->delete($book->cover_image);
+            }
+            $data['cover_image'] = $request->file('cover_image')->store('covers', 'public');
+        }
+
+        $book->update($data);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'update_book',
+            'details' => "Updated book: {$book->title} (ISBN: {$book->isbn})",
+            'ip_address' => $request->ip()
+        ]);
+
+        return redirect()->route('books.show', $book->id)->with('success', 'Book updated successfully.');
     }
 
     public function ocrScan(Request $request)
@@ -276,5 +400,79 @@ class BookController extends Controller
         ]);
 
         return redirect()->route('books.index')->with('success', "Successfully imported {$imported} books.");
+    }
+
+    public function updateCopyStatus(Request $request, BookCopy $copy)
+    {
+        $request->validate([
+            'status' => 'required|in:available,lost,damaged,maintenance'
+        ]);
+
+        $copy->update(['status' => $request->status]);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => 'update_copy_status',
+            'details' => "Updated book copy ({$copy->copy_code}) status to {$request->status}",
+            'ip_address' => $request->ip()
+        ]);
+
+        return back()->with('success', 'Book copy status updated successfully.');
+    }
+
+    /**
+     * API lookup for quick barcode scanners
+     */
+    public function barcodeLookup(Request $request)
+    {
+        $code = trim($request->input('code', ''));
+        if (empty($code)) {
+            return response()->json(['success' => false, 'message' => 'Barcode is required'], 400);
+        }
+
+        $cleanIsbn = preg_replace('/[^0-9X]/i', '', $code);
+
+        // 1. Try matching BookCopy copy_code (individual barcode)
+        $copy = BookCopy::with(['book.author', 'book.publisher', 'book.location', 'book.category'])
+            ->where('copy_code', $code)
+            ->orWhere('copy_code', 'like', "%{$code}%")
+            ->first();
+
+        if ($copy && $copy->book) {
+            return response()->json([
+                'success' => true,
+                'match_type' => 'copy_barcode',
+                'matched_code' => $copy->copy_code,
+                'book' => $copy->book,
+                'copy' => $copy,
+                'url' => route('books.show', $copy->book->id)
+            ]);
+        }
+
+        // 2. Try matching Book isbn or book_code
+        $book = Book::with(['author', 'publisher', 'location', 'category', 'copies'])
+            ->where('book_code', $code)
+            ->orWhere('isbn', $code)
+            ->when(!empty($cleanIsbn), function($q) use ($cleanIsbn) {
+                $q->orWhereRaw("REPLACE(REPLACE(isbn, '-', ''), ' ', '') = ?", [$cleanIsbn]);
+            })
+            ->first();
+
+        if ($book) {
+            $availableCopy = $book->copies->firstWhere('status', 'available') ?? $book->copies->first();
+            return response()->json([
+                'success' => true,
+                'match_type' => 'book_barcode',
+                'matched_code' => $book->isbn ?: $book->book_code,
+                'book' => $book,
+                'copy' => $availableCopy,
+                'url' => route('books.show', $book->id)
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => "No book found matching barcode: {$code}"
+        ], 404);
     }
 }

@@ -2,160 +2,330 @@
 @section('title', 'Pending User Approvals')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
+<style>
+    .pending-header-card {
+        background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(245, 158, 11, 0.08));
+        border-radius: 16px;
+        padding: 24px 28px;
+        border: 1px solid rgba(79, 70, 229, 0.12);
+        margin-bottom: 24px;
+    }
+    .stat-card-modern {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        border: none;
+        padding: 22px 24px;
+        height: 100%;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+    }
+    .top-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+    .icon-yellow { background-color: #fef3c7; color: #d97706; }
+    .icon-green { background-color: #dcfce7; color: #16a34a; }
+    .icon-red { background-color: #fee2e2; color: #dc2626; }
+    
+    .stat-title { font-size: 0.78rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .stat-number { font-size: 1.85rem; font-weight: 800; color: #1e293b; line-height: 1.2; }
+    
+    .table-card {
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+        padding: 24px;
+        border: none;
+    }
+    .table-modern {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .table-modern th {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 14px 16px;
+        border-bottom: 2px solid #f1f5f9;
+        background: #f8fafc;
+    }
+    .table-modern th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+    .table-modern th:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+    .table-modern td {
+        padding: 16px;
+        font-size: 0.88rem;
+        color: #1e293b;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+    }
+    .table-modern tr:hover td {
+        background-color: #f8fafc;
+    }
+    .avatar-circle {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.95rem;
+    }
+    .btn-approve-glow {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #ffffff;
+        border: none;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-size: 0.82rem;
+        box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+        transition: all 0.2s ease;
+    }
+    .btn-approve-glow:hover {
+        background: linear-gradient(135deg, #059669, #047857);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        transform: translateY(-1px);
+    }
+    .btn-reject-glow {
+        background: #ffffff;
+        color: #dc2626;
+        border: 1px solid #fee2e2;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+        transition: all 0.2s ease;
+    }
+    .btn-reject-glow:hover {
+        background: #fee2e2;
+        color: #991b1b;
+        border-color: #fca5a5;
+    }
+</style>
+
+<!-- Header Banner -->
+<div class="pending-header-card d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
-        <!-- <h1 style="font-weight: 700; color: #f1f5f9; margin: 0;">User Approvals</h1> -->
-        <p style="color: #94a3b8; margin: 5px 0 0 0;">Review and approve new member registrations</p>
+        <h4 class="fw-bold mb-1" style="color: #1e293b;"><i class="bi bi-person-check-fill text-warning me-2"></i>Pending User Approvals</h4>
+        <p class="text-secondary mb-0 small">Review, verify, and approve new member registration requests.</p>
     </div>
-    <div style="display: flex; gap: 10px;">
-        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-people"></i> All Users
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold">
+            <i class="bi bi-people me-1"></i> All Users
         </a>
     </div>
 </div>
 
 <!-- Stats Row -->
 <div class="row g-4 mb-4">
+    <!-- Pending -->
     <div class="col-md-4">
-        <div class="glass-card" style="border-left: 4px solid #fbbf24;">
-            <div class="card-body">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="color: #94a3b8; font-size: 0.85rem;">Pending Approval</div>
-                        <div style="font-size: 1.8rem; font-weight: 700; color: #fbbf24;">{{ $stats['pending_count'] }}</div>
-                    </div>
-                    <div style="font-size: 2rem; color: #fbbf24; opacity: 0.5;"><i class="bi bi-hourglass-split"></i></div>
-                </div>
+        <div class="stat-card-modern d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Pending Approvals</div>
+                <div class="stat-number text-warning">{{ number_format($stats['pending_count']) }}</div>
+            </div>
+            <div class="top-stat-icon icon-yellow">
+                <i class="bi bi-hourglass-split"></i>
             </div>
         </div>
     </div>
+    <!-- Approved -->
     <div class="col-md-4">
-        <div class="glass-card" style="border-left: 4px solid #22c55e;">
-            <div class="card-body">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="color: #94a3b8; font-size: 0.85rem;">Approved</div>
-                        <div style="font-size: 1.8rem; font-weight: 700; color: #22c55e;">{{ $stats['approved_count'] }}</div>
-                    </div>
-                    <div style="font-size: 2rem; color: #22c55e; opacity: 0.5;"><i class="bi bi-check-circle"></i></div>
-                </div>
+        <div class="stat-card-modern d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Approved Members</div>
+                <div class="stat-number text-success">{{ number_format($stats['approved_count']) }}</div>
+            </div>
+            <div class="top-stat-icon icon-green">
+                <i class="bi bi-check-circle-fill"></i>
             </div>
         </div>
     </div>
+    <!-- Rejected -->
     <div class="col-md-4">
-        <div class="glass-card" style="border-left: 4px solid #ef4444;">
-            <div class="card-body">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="color: #94a3b8; font-size: 0.85rem;">Rejected</div>
-                        <div style="font-size: 1.8rem; font-weight: 700; color: #ef4444;">{{ $stats['rejected_count'] }}</div>
-                    </div>
-                    <div style="font-size: 2rem; color: #ef4444; opacity: 0.5;"><i class="bi bi-x-circle"></i></div>
-                </div>
+        <div class="stat-card-modern d-flex align-items-center justify-content-between">
+            <div>
+                <div class="stat-title">Rejected Registrations</div>
+                <div class="stat-number text-danger">{{ number_format($stats['rejected_count']) }}</div>
+            </div>
+            <div class="top-stat-icon icon-red">
+                <i class="bi bi-x-circle-fill"></i>
             </div>
         </div>
     </div>
 </div>
 
 @if ($pendingUsers->count() > 0)
-    <!-- Pending Users Table -->
-    <div class="glass-card">
-        <div class="card-body">
-            <h5 style="font-weight: 700; margin-bottom: 20px;"><i class="bi bi-person-check"></i> Pending Users</h5>
+    <!-- Main Content Table Card -->
+    <div class="table-card">
+        <form action="{{ route('admin.users.bulk-approve') }}" method="POST" id="bulkApproveForm">
+            @csrf
             
-            <form action="{{ route('admin.users.bulk-approve') }}" method="POST" id="bulkApproveForm">
-                @csrf
-                <div style="margin-bottom: 15px; display: flex; gap: 10px;">
-                    <button type="submit" class="btn btn-sm btn-success" style="display: none;" id="bulkApproveBtn">
-                        <i class="bi bi-check-all"></i> Approve Selected
+            <!-- Bulk Action Header Toolbar -->
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold text-dark" style="font-size: 0.95rem;">
+                        <i class="bi bi-list-check text-indigo me-1"></i> Registration Queue
+                    </span>
+                    <span class="badge bg-warning-subtle text-warning rounded-pill px-2 py-1" style="font-size: 0.75rem;">
+                        {{ $pendingUsers->total() }} Waiting
+                    </span>
+                </div>
+                
+                <div>
+                    <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3 shadow-sm" style="display: none;" id="bulkApproveBtn">
+                        <i class="bi bi-check-all me-1"></i> Approve Selected (<span id="selectedCount">0</span>)
                     </button>
                 </div>
+            </div>
 
-                <div style="overflow-x: auto;">
-                    <table style="width: 100%; border-collapse: collapse;">
-                        <thead>
-                            <tr style="border-bottom: 2px solid rgba(148, 163, 184, 0.2);">
-                                <th style="padding: 12px; text-align: left; width: 40px;">
-                                    <input type="checkbox" id="selectAll" style="cursor: pointer;">
-                                </th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Name</th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Email</th>
-                                <th style="padding: 12px; text-align: left; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Registered</th>
-                                <th style="padding: 12px; text-align: center; color: #94a3b8; font-weight: 600; font-size: 0.85rem;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($pendingUsers as $user)
-                                <tr style="border-bottom: 1px solid rgba(148, 163, 184, 0.1);">
-                                    <td style="padding: 12px;">
-                                        <input type="checkbox" name="user_ids[]" value="{{ $user->id }}" class="user-checkbox" style="cursor: pointer;">
-                                    </td>
-                                    <td style="padding: 12px; color: #e2e8f0;">
-                                        <a href="{{ route('admin.users.show', $user) }}" style="color: #6366f1; text-decoration: none;">
-                                            {{ $user->name }}
-                                        </a>
-                                    </td>
-                                    <td style="padding: 12px; color: #cbd5e1;">{{ $user->email }}</td>
-                                    <td style="padding: 12px; color: #cbd5e1; font-size: 0.85rem;">{{ $user->created_at->format('M d, Y') }}</td>
-                                    <td style="padding: 12px; text-align: center; display: flex; gap: 8px; justify-content: center;">
-                                        <form action="{{ route('admin.users.approve', $user) }}" method="POST" style="display: inline;">
+            <div class="table-responsive">
+                <table class="table-modern">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAll" class="form-check-input" style="cursor: pointer;">
+                            </th>
+                            <th>Applicant Member</th>
+                            <th>Email & Contact</th>
+                            <th>Registration Date</th>
+                            <th class="text-center">Approval Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($pendingUsers as $user)
+                            @php
+                                $initials = collect(explode(' ', $user->name))->map(fn($s) => strtoupper(substr($s, 0, 1)))->take(2)->join('');
+                                $userCode = $user->member_id ?: 'MEM' . str_pad($user->id, 4, '0', STR_PAD_LEFT);
+                            @endphp
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="user_ids[]" value="{{ $user->id }}" class="user-checkbox form-check-input" style="cursor: pointer;">
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="avatar-circle" style="background-color: #e0e7ff; color: #4f46e5;">
+                                            {{ $initials }}
+                                        </div>
+                                        <div>
+                                            <a href="{{ route('admin.users.show', $user) }}" class="fw-bold text-dark text-decoration-none hover-primary">
+                                                {{ $user->name }}
+                                            </a>
+                                            <div class="d-flex align-items-center gap-2 mt-1">
+                                                <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">{{ $userCode }}</span>
+                                                <span class="badge bg-warning-subtle text-warning rounded-pill" style="font-size: 0.7rem;">Pending</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ $user->email }}</div>
+                                    @if($user->phone)
+                                        <div class="text-secondary small"><i class="bi bi-telephone me-1"></i>{{ $user->phone }}</div>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="text-dark fw-semibold" style="font-size: 0.85rem;">{{ $user->created_at->format('M d, Y') }}</div>
+                                    <div class="text-secondary small">{{ $user->created_at->diffForHumans() }}</div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        <!-- Inline Approve Form -->
+                                        <form action="{{ route('admin.users.approve', $user) }}" method="POST" class="d-inline">
                                             @csrf
-                                            <button type="submit" class="btn btn-sm btn-success" title="Approve" style="padding: 5px 10px; font-size: 0.8rem;">
-                                                <i class="bi bi-check"></i>
+                                            <button type="submit" class="btn-approve-glow d-inline-flex align-items-center gap-1" title="Approve Registration">
+                                                <i class="bi bi-check-lg"></i> Approve
                                             </button>
                                         </form>
-                                        <button type="button" class="btn btn-sm btn-danger" title="Reject" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $user->id }}" style="padding: 5px 10px; font-size: 0.8rem;">
-                                            <i class="bi bi-x"></i>
+
+                                        <!-- Reject Modal Trigger -->
+                                        <button type="button" class="btn-reject-glow d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#rejectModal{{ $user->id }}" title="Reject Registration">
+                                            <i class="bi bi-x-lg"></i> Reject
                                         </button>
-                                    </td>
-                                </tr>
 
-
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            <!-- Pagination -->
-            <div style="margin-top: 20px;">
-                {{ $pendingUsers->links() }}
+                                        <!-- Details Button -->
+                                        <a href="{{ route('admin.users.show', $user) }}" class="btn btn-sm btn-light border text-secondary rounded-2 px-2 py-1" title="View Full Application">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-        </div>
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                <div class="text-secondary small">
+                    Showing {{ $pendingUsers->firstItem() ?? 0 }} to {{ $pendingUsers->lastItem() ?? 0 }} of {{ $pendingUsers->total() }} pending applicants
+                </div>
+                <div>
+                    {{ $pendingUsers->links() }}
+                </div>
+            </div>
+        </form>
     </div>
 @else
-    <div class="glass-card">
-        <div class="card-body text-center" style="padding: 60px 20px;">
-            <div style="font-size: 3rem; margin-bottom: 20px; color: #22c55e;">
-                <i class="bi bi-check-circle"></i>
-            </div>
-            <h5 style="color: #cbd5e1; font-weight: 600; margin-bottom: 10px;">All Set!</h5>
-            <p style="color: #94a3b8;">There are no pending user approvals at the moment.</p>
+    <!-- Celebration / Empty State Card -->
+    <div class="table-card text-center py-5">
+        <div class="avatar-circle mx-auto mb-3" style="width: 70px; height: 70px; background: #dcfce7; color: #16a34a; font-size: 2rem;">
+            <i class="bi bi-check-circle-fill"></i>
         </div>
+        <h4 class="fw-bold text-dark mb-1">🎉 Queue Clear!</h4>
+        <p class="text-secondary mb-3" style="max-width: 420px; margin: 0 auto;">There are currently no pending registration requests requiring administrator review.</p>
+        <a href="{{ route('admin.users.index') }}" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+            <i class="bi bi-people me-1"></i> Manage Active Members
+        </a>
     </div>
 @endif
 
 @if ($pendingUsers->count() > 0)
-    <!-- Modals outside of any positioned wrappers -->
+    <!-- Rejection Modals -->
     @foreach ($pendingUsers as $user)
-        <!-- Reject Modal -->
-        <div class="modal fade" id="rejectModal{{ $user->id }}" tabindex="-1">
-            <div class="modal-dialog">
-                <div class="modal-content" style="background-color: rgba(15, 15, 26, 0.95); border: 1px solid rgba(99, 102, 241, 0.3);">
-                    <div class="modal-header" style="border-bottom: 1px solid rgba(99, 102, 241, 0.3);">
-                        <h5 class="modal-title" style="color: #f1f5f9;">Reject User Registration</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+        <div class="modal fade" id="rejectModal{{ $user->id }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ $user->id }}" aria-hidden="true" style="backdrop-filter: blur(6px);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; background: #ffffff;">
+                    <div class="modal-header border-bottom p-4">
+                        <h5 class="modal-title fw-bold text-dark" id="rejectModalLabel{{ $user->id }}">
+                            <i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Reject User Registration
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form action="{{ route('admin.users.reject', $user) }}" method="POST">
                         @csrf
-                        <div class="modal-body" style="padding: 20px;">
-                            <p style="color: #cbd5e1; margin-bottom: 15px;">
-                                Are you sure you want to reject <strong style="color: #e2e8f0;">{{ $user->name }}</strong>'s registration?
-                            </p>
-                            <label style="color: #cbd5e1; display: block; margin-bottom: 8px; font-weight: 500;">Rejection Reason (Optional)</label>
-                            <textarea name="reason" class="form-control" rows="4" placeholder="Explain why this registration is being rejected..." style="background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(99, 102, 241, 0.3); color: #e2e8f0;"></textarea>
+                        <div class="modal-body p-4">
+                            <div class="d-flex align-items-center gap-3 p-3 rounded-3 bg-light mb-3 border">
+                                <div class="avatar-circle" style="background: #fee2e2; color: #dc2626;">
+                                    <i class="bi bi-person"></i>
+                                </div>
+                                <div>
+                                    <strong class="d-block text-dark">{{ $user->name }}</strong>
+                                    <span class="text-secondary small">{{ $user->email }}</span>
+                                </div>
+                            </div>
+
+                            <label class="form-label small fw-bold text-dark mb-1">Reason for Rejection (Optional)</label>
+                            <textarea name="reason" class="form-control" rows="3" placeholder="Provide reason for rejecting this registration request..." style="border-radius: 10px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 0.88rem;"></textarea>
                         </div>
-                        <div class="modal-footer" style="border-top: 1px solid rgba(99, 102, 241, 0.3);">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                            <button type="submit" class="btn btn-danger">Reject Registration</button>
+                        <div class="modal-footer border-top p-3">
+                            <button type="button" class="btn btn-sm btn-light fw-bold px-3" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-sm btn-danger fw-bold px-4" style="border-radius: 8px;">Reject Application</button>
                         </div>
                     </form>
                 </div>
@@ -172,8 +342,8 @@
         const selectAllCheckbox = document.getElementById('selectAll');
         const userCheckboxes = document.querySelectorAll('.user-checkbox');
         const bulkApproveBtn = document.getElementById('bulkApproveBtn');
+        const selectedCount = document.getElementById('selectedCount');
 
-        // Select All functionality
         if (selectAllCheckbox) {
             selectAllCheckbox.addEventListener('change', function() {
                 userCheckboxes.forEach(checkbox => {
@@ -183,15 +353,17 @@
             });
         }
 
-        // Update bulk button visibility
         userCheckboxes.forEach(checkbox => {
             checkbox.addEventListener('change', updateBulkButton);
         });
 
         function updateBulkButton() {
-            const anyChecked = Array.from(userCheckboxes).some(cb => cb.checked);
+            const checkedBoxes = Array.from(userCheckboxes).filter(cb => cb.checked);
+            const count = checkedBoxes.length;
+            
+            if (selectedCount) selectedCount.innerText = count;
             if (bulkApproveBtn) {
-                bulkApproveBtn.style.display = anyChecked ? 'inline-block' : 'none';
+                bulkApproveBtn.style.display = count > 0 ? 'inline-block' : 'none';
             }
         }
     });

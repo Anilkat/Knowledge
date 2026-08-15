@@ -86,6 +86,48 @@ class LibrarySystemTest extends TestCase
         $response->assertSee('Test Title Book');
     }
 
+    public function test_can_search_book_catalog_via_copy_barcode()
+    {
+        // Search using individual copy barcode (BK-TEST-CP1)
+        $response = $this->actingAs($this->studentUser)
+            ->get('/books?search=BK-TEST-CP1');
+
+        $response->assertStatus(200);
+        $response->assertSee('Test Title Book');
+        $response->assertSee('BK-TEST-CP1');
+    }
+
+    public function test_can_search_book_catalog_via_isbn_and_book_code()
+    {
+        // Search using ISBN
+        $response = $this->actingAs($this->studentUser)
+            ->get('/books?search=1234567890');
+
+        $response->assertStatus(200);
+        $response->assertSee('Test Title Book');
+
+        // Search using Book Code
+        $response = $this->actingAs($this->studentUser)
+            ->get('/books?search=BK-TEST');
+
+        $response->assertStatus(200);
+        $response->assertSee('Test Title Book');
+    }
+
+    public function test_barcode_lookup_api_endpoint()
+    {
+        // Lookup by copy barcode
+        $response = $this->actingAs($this->studentUser)
+            ->getJson('/api/books/barcode-lookup?code=BK-TEST-CP1');
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'match_type' => 'copy_barcode',
+            'matched_code' => 'BK-TEST-CP1'
+        ]);
+    }
+
     public function test_can_query_chatbot_endpoint_and_receive_fallback()
     {
         // When AI microservice is offline, it should fall back to localized responses

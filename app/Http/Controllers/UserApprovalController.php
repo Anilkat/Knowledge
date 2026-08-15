@@ -51,15 +51,18 @@ class UserApprovalController extends Controller
      */
     public function approve(User $user)
     {
+        $memberId = $user->member_id ?: $user->formatted_member_id;
+
         $user->update([
-            'approval_status' => 'approved',
-            'approved_at' => Carbon::now(),
-            'approved_by' => Auth::id(),
+            'member_id'        => $memberId,
+            'approval_status'  => 'approved',
+            'approved_at'      => Carbon::now(),
+            'approved_by'      => Auth::id(),
             'rejection_reason' => null,
         ]);
 
         return redirect()->route('admin.users.pending')
-            ->with('success', "User '{$user->name}' has been approved successfully.");
+            ->with('success', "User '{$user->name}' has been approved successfully. Member ID: {$memberId} & QR Code generated.");
     }
 
     /**

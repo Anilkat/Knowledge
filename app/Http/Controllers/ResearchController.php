@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+
 class ResearchController extends Controller
 {
     protected AIService $aiService;
@@ -23,6 +26,11 @@ class ResearchController extends Controller
     {
         $query = $request->input('search');
         $searchType = $request->input('type', 'keyword');
+        $perPage = 8;
+
+        $totalIndexedPapers = ResearchPaper::count();
+        $totalViews = ResearchPaper::sum('view_count');
+        $departmentsCount = ResearchPaper::whereNotNull('department')->where('department', '!=', '')->distinct()->count('department');
 
         if ($query) {
             if ($searchType === 'semantic') {
@@ -41,23 +49,41 @@ class ResearchController extends Controller
                 $paperIds = collect($searchResults)->pluck('id')->toArray();
 
                 if (!empty($paperIds)) {
-                    $papers = ResearchPaper::whereIn('id', $paperIds)->get()
-                        ->sortBy(fn($p) => array_search($p->id, $paperIds));
+                    $papersCollection = ResearchPaper::whereIn('id', $paperIds)->get()
+                        ->sortBy(fn($p) => array_search($p->id, $paperIds))
+                        ->values();
 
-                    foreach ($papers as $p) {
+                    foreach ($papersCollection as $p) {
                         $match = collect($searchResults)->firstWhere('id', $p->id);
                         $p->search_score = $match ? $match['score'] : null;
                     }
                 } else {
-                    $papers = collect();
+                    $papersCollection = collect();
                 }
+
+                $currentPage = Paginator::resolveCurrentPage() ?: 1;
+                $currentItems = $papersCollection->slice(($currentPage - 1) * $perPage, $perPage)->values();
+                $papers = new LengthAwarePaginator(
+                    $currentItems,
+                    $papersCollection->count(),
+                    $perPage,
+                    $currentPage,
+                    [
+                        'path' => Paginator::resolveCurrentPath(),
+                        'query' => $request->query(),
+                    ]
+                );
             } else {
-                $papers = ResearchPaper::where('title', 'like', "%{$query}%")
-                    ->orWhere('authors', 'like', "%{$query}%")
-                    ->orWhere('keywords', 'like', "%{$query}%")
-                    ->orWhere('abstract', 'like', "%{$query}%")
-                    ->orWhere('department', 'like', "%{$query}%")
-                    ->get();
+                $papers = ResearchPaper::where(function ($q) use ($query) {
+                    $q->where('title', 'like', "%{$query}%")
+                        ->orWhere('authors', 'like', "%{$query}%")
+                        ->orWhere('keywords', 'like', "%{$query}%")
+                        ->orWhere('abstract', 'like', "%{$query}%")
+                        ->orWhere('department', 'like', "%{$query}%");
+                })
+                ->orderBy('publication_year', 'desc')
+                ->paginate($perPage)
+                ->withQueryString();
             }
 
             if (Auth::check()) {
@@ -65,14 +91,16 @@ class ResearchController extends Controller
                     'user_id' => Auth::id(),
                     'query' => $query,
                     'search_type' => 'paper',
-                    'result_count' => $papers->count(),
+                    'result_count' => $papers->total(),
                 ]);
             }
         } else {
-            $papers = ResearchPaper::orderBy('publication_year', 'desc')->get();
+            $papers = ResearchPaper::orderBy('publication_year', 'desc')
+                ->paginate($perPage)
+                ->withQueryString();
         }
 
-        return view('research.index', compact('papers', 'query', 'searchType'));
+        return view('research.index', compact('papers', 'query', 'searchType', 'totalIndexedPapers', 'totalViews', 'departmentsCount'));
     }
 
     public function show(ResearchPaper $researchPaper)

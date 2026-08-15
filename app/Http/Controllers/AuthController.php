@@ -89,14 +89,14 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:6|confirmed',
-            'role' => 'required|in:student,faculty',
+            'role' => 'required|in:student,faculty,staff',
             // Student specific
-            'student_id' => 'required_if:role,student|nullable|string|unique:students,student_id',
-            'department' => 'required|string',
+            'department' => 'required_if:role,student,faculty|nullable|string',
             'semester' => 'required_if:role,student|nullable|string',
             // Faculty specific
-            'faculty_id' => 'required_if:role,faculty|nullable|string|unique:faculty,faculty_id',
             'designation' => 'required_if:role,faculty|nullable|string',
+            // Staff specific
+            'job_role' => 'required_if:role,staff|nullable|string',
         ]);
 
         DB::transaction(function () use ($request, &$user) {
@@ -114,9 +114,13 @@ class AuthController extends Controller
 
             // Create profile
             if ($request->role === 'student') {
+                $lastStudent = Student::latest('id')->first();
+                $nextId = $lastStudent ? $lastStudent->id + 1 : 1;
+                $studentId = 'STU-' . date('y') . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+
                 Student::create([
                     'user_id' => $user->id,
-                    'student_id' => $request->student_id,
+                    'student_id' => $studentId,
                     'name' => $request->name,
                     'department' => $request->department,
                     'faculty' => 'Science & Technology',
@@ -124,13 +128,29 @@ class AuthController extends Controller
                     'email' => $request->email,
                     'status' => 'active'
                 ]);
-            } else {
+            } elseif ($request->role === 'faculty') {
+                $lastFaculty = Faculty::latest('id')->first();
+                $nextId = $lastFaculty ? $lastFaculty->id + 1 : 1;
+                $facultyId = 'FAC-' . date('y') . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+
                 Faculty::create([
                     'user_id' => $user->id,
-                    'faculty_id' => $request->faculty_id,
+                    'faculty_id' => $facultyId,
                     'name' => $request->name,
                     'department' => $request->department,
                     'designation' => $request->designation,
+                    'email' => $request->email
+                ]);
+            } elseif ($request->role === 'staff') {
+                $lastStaff = Staff::latest('id')->first();
+                $nextId = $lastStaff ? $lastStaff->id + 1 : 1;
+                $staffId = 'STF-' . date('y') . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+
+                Staff::create([
+                    'user_id' => $user->id,
+                    'staff_id' => $staffId,
+                    'name' => $request->name,
+                    'role' => $request->job_role,
                     'email' => $request->email
                 ]);
             }
@@ -215,5 +235,19 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    public function approvalPending(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        if ($user->approval_status === 'approved' || $user->hasRole('admin')) {
+            return redirect()->route('dashboard');
+        }
+
+        return view('auth.approval-pending', compact('user'));
     }
 }

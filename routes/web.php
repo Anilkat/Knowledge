@@ -16,6 +16,21 @@ use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\MemberVerificationController;
+
+// Public Member QR Code Verification
+Route::get('/verify/member/{code}', [MemberVerificationController::class, 'verify'])->name('members.verify');
+
+// Storage fallback route for Windows when symlinks fail
+Route::get('/storage/{path}', function ($path) {
+    $fullPath = storage_path('app/public/' . $path);
+    if (!file_exists($fullPath)) {
+        abort(404);
+    }
+    return response(file_get_contents($fullPath))
+        ->header('Content-Type', \Illuminate\Support\Facades\File::mimeType($fullPath));
+})->where('path', '.*');
 
 // Auth Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -32,16 +47,28 @@ Route::post('/password/reset', [AuthController::class, 'resetPassword'])->name('
 
 // Protected Routes
 Route::middleware(['auth'])->group(function () {
-    // Dashboard
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    // Approval Pending
+    Route::get('/approval-pending', [AuthController::class, 'approvalPending'])->name('approval.pending');
+
+    Route::middleware(['approved'])->group(function () {
+        // Dashboard & Global Search
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard/realtime', [DashboardController::class, 'getRealtimeData'])->name('dashboard.realtime');
+        Route::get('/search', [GlobalSearchController::class, 'search'])->name('global.search');
+        Route::get('/api/search/suggest', [GlobalSearchController::class, 'suggest'])->name('global.search.suggest');
+        Route::get('/api/members/barcode-lookup', [MemberVerificationController::class, 'lookup'])->name('members.barcode-lookup');
 
     // Books
     Route::get('/books', [BookController::class, 'index'])->name('books.index');
     Route::get('/books/create', [BookController::class, 'create'])->name('books.create');
     Route::post('/books', [BookController::class, 'store'])->name('books.store');
+    Route::get('/api/books/barcode-lookup', [BookController::class, 'barcodeLookup'])->name('books.barcode-lookup');
     Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show');
+    Route::get('/books/{book}/edit', [BookController::class, 'edit'])->name('books.edit');
+    Route::put('/books/{book}', [BookController::class, 'update'])->name('books.update');
     Route::post('/books/ocr-scan', [BookController::class, 'ocrScan'])->name('books.ocr');
     Route::post('/books/bulk-import', [BookController::class, 'bulkImport'])->name('books.bulk-import');
+    Route::put('/books/copies/{copy}/status', [BookController::class, 'updateCopyStatus'])->name('books.copies.status');
 
     // Circulation
     Route::get('/circulation', [CirculationController::class, 'index'])->name('circulation.index');
@@ -101,6 +128,7 @@ Route::middleware(['auth'])->group(function () {
         // Reports
         Route::get('/reports/issues', [ReportController::class, 'issues'])->name('reports.issues');
         Route::get('/reports/overdue', [ReportController::class, 'overdue'])->name('reports.overdue');
+        Route::post('/reports/overdue/{borrowing}/notify', [ReportController::class, 'sendOverdueNotification'])->name('reports.overdue.notify');
         Route::get('/reports/popular', [ReportController::class, 'popular'])->name('reports.popular');
         Route::get('/reports/members', [ReportController::class, 'members'])->name('reports.members');
         Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
@@ -122,5 +150,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
         Route::get('/settings/backup/{id}/download', [SettingController::class, 'downloadBackup'])->name('settings.backup.download');
         Route::delete('/settings/backup/{id}', [SettingController::class, 'deleteBackup'])->name('settings.backup.delete');
+        // System Activities
+        Route::get('/activities', [\App\Http\Controllers\ActivityController::class, 'index'])->name('activities.index');
+    });
     });
 });

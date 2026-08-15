@@ -38,10 +38,14 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
+        $this->checkAndSendDueReminders();
+
         if ($user->hasRole('admin')) {
             return $this->adminDashboard();
         } elseif ($user->hasRole('librarian')) {
             return $this->librarianDashboard();
+        } elseif ($user->hasRole('staff') || $user->hasRole('faculty') || $user->staff || $user->faculty) {
+            return $this->staffDashboard($user, $preview);
         } else {
             return $this->userDashboard($user, $preview);
         }
@@ -253,6 +257,68 @@ class DashboardController extends Controller
             'last_sync' => now()->format('Y-m-d H:i:s'),
         ];
 
+        // New Members (Recent 5)
+        $newMembers = User::orderBy('created_at', 'desc')->limit(5)->get();
+
+        // System Activity (5 items for display)
+        $systemActivities = \App\Models\ActivityLog::with('user')
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($log) {
+                $type = 'info';
+                $icon = 'bi-info-circle';
+                if (str_contains($log->action, 'create') || str_contains($log->action, 'approve') || str_contains($log->action, 'issue') || str_contains($log->action, 'return') || str_contains($log->action, 'import')) {
+                    $type = 'success';
+                    $icon = 'bi-check-lg';
+                } elseif (str_contains($log->action, 'update') || str_contains($log->action, 'edit')) {
+                    $type = 'warning';
+                    $icon = 'bi-pencil';
+                } elseif (str_contains($log->action, 'delete') || str_contains($log->action, 'reject') || str_contains($log->action, 'damage') || str_contains($log->action, 'lost')) {
+                    $type = 'danger';
+                    $icon = 'bi-x-lg';
+                }
+
+                $userName = $log->user ? $log->user->name : 'System';
+
+                return [
+                    'title' => ucwords(str_replace('_', ' ', $log->action)),
+                    'subtitle' => $userName . ' - ' . \Illuminate\Support\Str::limit($log->details, 35),
+                    'time' => $log->created_at->diffForHumans(null, false, true) . ' ago',
+                    'type' => $type,
+                    'icon' => $icon,
+                ];
+            });
+
+        // Books Overview dynamically calculated from database
+        $totalCopiesCount = \App\Models\BookCopy::count();
+        if ($totalCopiesCount == 0) {
+            $totalCopiesCount = Book::sum('total_copies') ?: Book::count();
+        }
+
+        $issuedCount = Borrowing::where('status', 'issued')->count();
+        $reservedCount = Reservation::where('status', 'pending')->count();
+        $lostDamagedCount = \App\Models\BookCopy::whereIn('status', ['lost', 'damaged', 'maintenance'])->count();
+        
+        $availableCount = \App\Models\BookCopy::where('status', 'available')->count();
+        if ($availableCount == 0) {
+            $availableCount = max(0, $totalCopiesCount - $issuedCount - $reservedCount - $lostDamagedCount);
+        }
+
+        $booksOverview = [
+            'available' => $availableCount,
+            'issued' => $issuedCount,
+            'reserved' => $reservedCount,
+            'lost_damaged' => $lostDamagedCount,
+        ];
+
+        // Overdue Books List (Top 5)
+        $overdueBooksList = Borrowing::with(['bookCopy.book', 'user'])
+            ->where('status', 'overdue')
+            ->orderBy('due_date', 'asc')
+            ->limit(5)
+            ->get();
+
         return view('dashboard.admin', compact(
             'stats', 
             'borrowTrends', 
@@ -268,7 +334,11 @@ class DashboardController extends Controller
             'topPapers',
             'departmentResources',
             'userRegistrationTrends',
-            'searchAnalytics'
+            'searchAnalytics',
+            'newMembers',
+            'systemActivities',
+            'booksOverview',
+            'overdueBooksList'
         ));
     }
 
@@ -278,7 +348,7 @@ class DashboardController extends Controller
             'active_borrowings' => Borrowing::where('status', 'issued')->count(),
             'overdue_books' => Borrowing::where('status', 'overdue')->count(),
             'pending_reservations' => Reservation::where('status', 'pending')->count(),
-            'total_fines_unpaid' => Fine::where('paid_status', 'unpaid')->sum('fine_amount'),
+            'total_fines_unpaid' => abs(Fine::where('paid_status', 'unpaid')->sum('fine_amount')),
         ];
 
         $recentBorrowings = Borrowing::with(['bookCopy.book', 'user'])
@@ -291,7 +361,84 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('dashboard.librarian', compact('stats', 'recentBorrowings', 'recentReservations'));
+        $mostBorrowedBooks = Book::select('books.id', 'books.title', DB::raw('COUNT(borrowings.id) as borrow_count'))
+            ->leftJoin('book_copies', 'books.id', '=', 'book_copies.book_id')
+            ->leftJoin('borrowings', 'book_copies.id', '=', 'borrowings.book_copy_id')
+            ->groupBy('books.id', 'books.title')
+            ->orderByDesc('borrow_count')
+            ->limit(10)
+            ->get();
+
+        $leastBorrowedBooks = Book::select('books.id', 'books.title', DB::raw('COUNT(borrowings.id) as borrow_count'))
+            ->leftJoin('book_copies', 'books.id', '=', 'book_copies.book_id')
+            ->leftJoin('borrowings', 'book_copies.id', '=', 'borrowings.book_copy_id')
+            ->groupBy('books.id', 'books.title')
+            ->orderBy('borrow_count')
+            ->limit(10)
+            ->get();
+
+        $booksByCategory = Book::select('categories.name', DB::raw('count(books.id) as count'))
+            ->join('categories', 'books.category_id', '=', 'categories.id')
+            ->groupBy('categories.id', 'categories.name')
+            ->orderBy('count', 'desc')
+            ->get();
+
+        return view('dashboard.librarian', compact('stats', 'recentBorrowings', 'recentReservations', 'mostBorrowedBooks', 'leastBorrowedBooks', 'booksByCategory'));
+    }
+
+    private function staffDashboard($user, bool $preview = false)
+    {
+        $borrowings = Borrowing::with(['bookCopy.book'])
+            ->where('user_id', $user->id)
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $activeLoans = $borrowings->where('status', 'issued');
+        $overdueLoans = $borrowings->where('status', 'overdue');
+        $unpaidFines = abs(Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount'));
+
+        // Fetch Books and Borrowing History for Hybrid engine
+        $books = Book::with(['author', 'subject', 'category'])->get()->map(function($b) {
+            return [
+                'id' => $b->id,
+                'title' => $b->title,
+                'author' => $b->author->name,
+                'subject' => $b->subject->name,
+                'category' => $b->category->name,
+                'keywords' => $b->keywords,
+            ];
+        })->toArray();
+
+        $borrowHistory = Borrowing::with('bookCopy')->get()->map(function($b) {
+            return [
+                'user_id' => $b->user_id,
+                'book_id' => $b->bookCopy ? $b->bookCopy->book_id : null,
+            ];
+        })->toArray();
+
+        // Dispatch async job for book recommendations (skip during admin preview)
+        if (!$preview) {
+            GenerateBookRecommendations::dispatch($user->id, [], $books, $borrowHistory);
+        }
+        $recommendedBooks = Cache::get("recommendations:books:{$user->id}", []);
+
+        // Compute Reading Analytics (Pie chart data: subjects read)
+        $readingAnalytics = Borrowing::select('subjects.name', DB::raw('count(borrowings.id) as count'))
+            ->join('book_copies', 'borrowings.book_copy_id', '=', 'book_copies.id')
+            ->join('books', 'book_copies.book_id', '=', 'books.id')
+            ->join('subjects', 'books.subject_id', '=', 'subjects.id')
+            ->where('borrowings.user_id', $user->id)
+            ->groupBy('subjects.name')
+            ->get();
+
+        return view('dashboard.staff', compact(
+            'activeLoans', 
+            'overdueLoans', 
+            'unpaidFines', 
+            'borrowings', 
+            'recommendedBooks', 
+            'readingAnalytics'
+        ));
     }
 
     private function userDashboard($user, bool $preview = false)
@@ -303,7 +450,28 @@ class DashboardController extends Controller
 
         $activeLoans = $borrowings->where('status', 'issued');
         $overdueLoans = $borrowings->where('status', 'overdue');
-        $unpaidFines = Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount');
+        $unpaidFines = abs(Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount'));
+
+        // Fetch Pending Assignments
+        $pendingAssignments = \App\Models\Assignment::whereDoesntHave('submissions', function($q) use ($user) {
+            $q->where('student_id', $user->id);
+        })
+        ->where(function($q) use ($user) {
+            if ($user->student) {
+                $dept = \App\Models\Department::where('name', $user->student->department)->first();
+                if ($dept) {
+                    $q->where('department_id', $dept->id)->orWhereNull('department_id');
+                } else {
+                    $q->whereNull('department_id');
+                }
+            } else {
+                $q->whereNull('department_id');
+            }
+        })
+        ->where('due_date', '>=', now())
+        ->orderBy('due_date', 'asc')
+        ->limit(3)
+        ->get();
 
         // Prepare context for Recommendations
         $interests = [];
@@ -329,10 +497,10 @@ class DashboardController extends Controller
             ];
         })->toArray();
 
-        $borrowHistory = Borrowing::all()->map(function($b) {
+        $borrowHistory = Borrowing::with('bookCopy')->get()->map(function($b) {
             return [
                 'user_id' => $b->user_id,
-                'book_id' => $b->bookCopy->book_id,
+                'book_id' => $b->bookCopy ? $b->bookCopy->book_id : null,
             ];
         })->toArray();
 
@@ -381,10 +549,282 @@ class DashboardController extends Controller
             'activeLoans', 
             'overdueLoans', 
             'unpaidFines', 
+            'pendingAssignments',
             'borrowings', 
             'recommendedBooks', 
             'recommendedPapers',
             'readingAnalytics'
         ));
+    }
+
+    protected function checkAndSendDueReminders()
+    {
+        try {
+            $threeDaysFromNow = Carbon::today()->addDays(3)->toDateString();
+            $today = Carbon::today()->toDateString();
+
+            // Find all active borrowings due within 3 days (e.g. today + 3 days)
+            $dueBorrowings = Borrowing::with(['bookCopy.book', 'user'])
+                ->where('status', 'issued')
+                ->whereDate('due_date', '<=', $threeDaysFromNow)
+                ->whereDate('due_date', '>=', $today)
+                ->get();
+
+            foreach ($dueBorrowings as $borrowing) {
+                if (!$borrowing->user_id || !$borrowing->bookCopy?->book) {
+                    continue;
+                }
+
+                // Check if notification already sent for this borrowing today
+                $alreadySent = DB::table('notifications')
+                    ->where('notifiable_type', 'App\Models\User')
+                    ->where('notifiable_id', $borrowing->user_id)
+                    ->where('type', 'App\Notifications\BookDueReminderNotification')
+                    ->whereDate('created_at', $today)
+                    ->where('data', 'like', "%\"borrowing_id\":{$borrowing->id}%")
+                    ->exists();
+
+                if (!$alreadySent) {
+                    $bookTitle = $borrowing->bookCopy->book->title;
+                    $dueDateFormatted = Carbon::parse($borrowing->due_date)->format('M d, Y');
+                    $daysRemaining = (int) Carbon::today()->diffInDays(Carbon::parse($borrowing->due_date), false);
+                    
+                    if ($daysRemaining == 3) {
+                        $title = '⏰ Book Due in 3 Days Reminder';
+                        $message = "Automatic Reminder: Your borrowed book '{$bookTitle}' is due in 3 days on {$dueDateFormatted}. Please return or renew it in time.";
+                    } elseif ($daysRemaining == 2) {
+                        $title = '⏰ Book Due in 2 Days Reminder';
+                        $message = "Automatic Reminder: Your borrowed book '{$bookTitle}' is due in 2 days on {$dueDateFormatted}. Please return or renew it in time.";
+                    } elseif ($daysRemaining == 1) {
+                        $title = '⏰ Book Due Tomorrow Reminder';
+                        $message = "Automatic Reminder: Your borrowed book '{$bookTitle}' is due tomorrow on {$dueDateFormatted}. Please return or renew it in time.";
+                    } else {
+                        $title = '⏰ Book Due Today Reminder';
+                        $message = "Urgent Reminder: Your borrowed book '{$bookTitle}' is due today ({$dueDateFormatted}). Please return or renew it today.";
+                    }
+
+                    $userPhone = $borrowing->user->phone ?? $borrowing->user->student->phone ?? $borrowing->user->faculty->phone ?? null;
+                    $whatsappLink = \App\Services\WhatsAppService::generateLink($userPhone, $message);
+                    $whatsappSent = \App\Services\WhatsAppService::send($userPhone, $message);
+
+                    DB::table('notifications')->insert([
+                        'id' => (string) \Illuminate\Support\Str::uuid(),
+                        'type' => 'App\Notifications\BookDueReminderNotification',
+                        'notifiable_type' => 'App\Models\User',
+                        'notifiable_id' => $borrowing->user_id,
+                        'data' => json_encode([
+                            'title' => $title,
+                            'message' => $message,
+                            'book_title' => $bookTitle,
+                            'due_date' => $borrowing->due_date,
+                            'borrowing_id' => $borrowing->id,
+                            'days_remaining' => $daysRemaining,
+                            'user_phone' => $userPhone,
+                            'whatsapp_link' => $whatsappLink,
+                            'whatsapp_sent' => $whatsappSent,
+                            'created_at' => now()->toDateTimeString(),
+                        ]),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            // Also check and send automatic notifications for OVERDUE books
+            $overdueBorrowings = Borrowing::with(['bookCopy.book', 'user'])
+                ->whereNotIn('status', ['returned', 'cancelled'])
+                ->whereDate('due_date', '<', $today)
+                ->get();
+
+            foreach ($overdueBorrowings as $borrowing) {
+                if (!$borrowing->user_id || !$borrowing->bookCopy?->book) {
+                    continue;
+                }
+
+                $alreadySentToday = DB::table('notifications')
+                    ->where('notifiable_type', 'App\Models\User')
+                    ->where('notifiable_id', $borrowing->user_id)
+                    ->where('type', 'App\Notifications\OverdueBookNotification')
+                    ->whereDate('created_at', $today)
+                    ->where('data', 'like', "%\"borrowing_id\":{$borrowing->id}%")
+                    ->exists();
+
+                if (!$alreadySentToday) {
+                    $bookTitle = $borrowing->bookCopy->book->title;
+                    $dueDateFormatted = Carbon::parse($borrowing->due_date)->format('M d, Y');
+                    $daysOverdue = (int) Carbon::parse($borrowing->due_date)->startOfDay()->diffInDays(Carbon::today());
+
+                    $title = "⚠️ OVERDUE BOOK ALERT: Immediate Return Required";
+                    $message = "URGENT NOTICE: Your borrowed book '{$bookTitle}' was due on {$dueDateFormatted} and is now OVERDUE by {$daysOverdue} day(s). Fines are accumulating daily. Please return or renew it immediately.";
+
+                    $userPhone = $borrowing->user->phone ?? $borrowing->user->student->phone ?? $borrowing->user->faculty->phone ?? null;
+                    $whatsappLink = \App\Services\WhatsAppService::generateLink($userPhone, $message);
+                    $whatsappSent = \App\Services\WhatsAppService::send($userPhone, $message);
+
+                    DB::table('notifications')->insert([
+                        'id' => (string) \Illuminate\Support\Str::uuid(),
+                        'type' => 'App\Notifications\OverdueBookNotification',
+                        'notifiable_type' => 'App\Models\User',
+                        'notifiable_id' => $borrowing->user_id,
+                        'data' => json_encode([
+                            'title' => $title,
+                            'message' => $message,
+                            'book_title' => $bookTitle,
+                            'due_date' => $borrowing->due_date,
+                            'borrowing_id' => $borrowing->id,
+                            'days_overdue' => $daysOverdue,
+                            'user_phone' => $userPhone,
+                            'whatsapp_link' => $whatsappLink,
+                            'whatsapp_sent' => $whatsappSent,
+                            'created_at' => now()->toDateTimeString(),
+                        ]),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silently continue if tables missing or during migration
+        }
+    }
+
+    /**
+     * Fetch real-time dashboard data for AJAX polling
+     */
+    public function getRealtimeData(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['error' => 'Unauthenticated'], 401);
+        }
+
+        if ($user->hasRole('admin')) {
+            $totalCopiesCount = \App\Models\BookCopy::count();
+            if ($totalCopiesCount == 0) {
+                $totalCopiesCount = Book::sum('total_copies') ?: Book::count();
+            }
+
+            $issuedCount = Borrowing::where('status', 'issued')->count();
+            $reservedCount = Reservation::where('status', 'pending')->count();
+            $lostDamagedCount = \App\Models\BookCopy::whereIn('status', ['lost', 'damaged', 'maintenance'])->count();
+            $availableCount = \App\Models\BookCopy::where('status', 'available')->count();
+            if ($availableCount == 0) {
+                $availableCount = max(0, $totalCopiesCount - $issuedCount - $reservedCount - $lostDamagedCount);
+            }
+
+            $stats = [
+                'total_users' => User::count(),
+                'total_books' => Book::count(),
+                'total_documents' => Book::count() + ResearchPaper::count(),
+                'active_users_today' => max(
+                    DB::table('activity_logs')->whereDate('created_at', Carbon::today())->distinct()->count('user_id'),
+                    1
+                ),
+                'pending_approvals' => User::where('approval_status', 'pending')->count(),
+                'issued_today' => Borrowing::whereDate('issue_date', Carbon::today())->count(),
+                'overdue_books' => Borrowing::where('status', 'overdue')->count(),
+                'returns_today' => BookReturn::whereDate('return_date', Carbon::today())->count(),
+                'total_fines' => Fine::sum('fine_amount') ?? 0,
+            ];
+
+            $recentTransactions = Borrowing::with(['bookCopy.book', 'user'])
+                ->orderBy('issue_date', 'desc')
+                ->limit(5)
+                ->get()
+                ->map(function ($borrowing) {
+                    return [
+                        'id' => $borrowing->id,
+                        'book_title' => $borrowing->bookCopy->book->title ?? 'N/A',
+                        'member_name' => $borrowing->user->name ?? 'N/A',
+                        'issue_date' => \Carbon\Carbon::parse($borrowing->issue_date)->format('d M Y'),
+                        'due_date' => \Carbon\Carbon::parse($borrowing->due_date)->format('d M Y'),
+                        'status' => $borrowing->status,
+                    ];
+                });
+
+            $systemActivities = \App\Models\ActivityLog::with('user')
+                ->orderBy('created_at', 'desc')
+                ->limit(5)
+                ->get()
+                ->map(function ($log) {
+                    $type = 'info';
+                    $icon = 'bi-info-circle';
+                    if (str_contains($log->action, 'create') || str_contains($log->action, 'approve') || str_contains($log->action, 'issue') || str_contains($log->action, 'return') || str_contains($log->action, 'import')) {
+                        $type = 'success';
+                        $icon = 'bi-check-lg';
+                    } elseif (str_contains($log->action, 'update') || str_contains($log->action, 'edit')) {
+                        $type = 'warning';
+                        $icon = 'bi-pencil';
+                    } elseif (str_contains($log->action, 'delete') || str_contains($log->action, 'reject') || str_contains($log->action, 'damage') || str_contains($log->action, 'lost')) {
+                        $type = 'danger';
+                        $icon = 'bi-x-lg';
+                    }
+
+                    $userName = $log->user ? $log->user->name : 'System';
+
+                    return [
+                        'title' => ucwords(str_replace('_', ' ', $log->action)),
+                        'subtitle' => $userName . ' - ' . \Illuminate\Support\Str::limit($log->details, 35),
+                        'time' => $log->created_at->diffForHumans(null, false, true) . ' ago',
+                        'type' => $type,
+                        'icon' => $icon,
+                    ];
+                });
+
+            $overdueBooksList = Borrowing::with(['bookCopy.book', 'user'])
+                ->where('status', 'overdue')
+                ->orderBy('due_date', 'asc')
+                ->limit(5)
+                ->get()
+                ->map(function($overdue) {
+                    $daysOverdue = (int) round(abs(\Carbon\Carbon::parse($overdue->due_date)->diffInDays(now())));
+                    return [
+                        'title' => \Illuminate\Support\Str::limit($overdue->bookCopy->book->title ?? 'Book', 25),
+                        'member_id' => $overdue->user->member_id ?? 'MEM' . str_pad($overdue->user_id, 4, '0', STR_PAD_LEFT),
+                        'days_overdue' => $daysOverdue,
+                    ];
+                });
+
+            return response()->json([
+                'timestamp' => now()->format('H:i:s'),
+                'role' => 'admin',
+                'stats' => $stats,
+                'books_overview' => [
+                    'available' => $availableCount,
+                    'issued' => $issuedCount,
+                    'reserved' => $reservedCount,
+                    'lost_damaged' => $lostDamagedCount,
+                ],
+                'recent_transactions' => $recentTransactions,
+                'system_activities' => $systemActivities,
+                'overdue_books' => $overdueBooksList,
+            ]);
+        } elseif ($user->hasRole('librarian')) {
+            $stats = [
+                'active_borrowings' => Borrowing::where('status', 'issued')->count(),
+                'overdue_books' => Borrowing::where('status', 'overdue')->count(),
+                'pending_reservations' => Reservation::where('status', 'pending')->count(),
+                'total_fines_unpaid' => abs(Fine::where('paid_status', 'unpaid')->sum('fine_amount')),
+            ];
+
+            return response()->json([
+                'timestamp' => now()->format('H:i:s'),
+                'role' => 'librarian',
+                'stats' => $stats,
+            ]);
+        } else {
+            $borrowings = Borrowing::where('user_id', $user->id)->get();
+            $stats = [
+                'active_loans' => $borrowings->where('status', 'issued')->count(),
+                'overdue_loans' => $borrowings->where('status', 'overdue')->count(),
+                'unpaid_fines' => abs(Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount')),
+            ];
+
+            return response()->json([
+                'timestamp' => now()->format('H:i:s'),
+                'role' => 'user',
+                'stats' => $stats,
+            ]);
+        }
     }
 }
