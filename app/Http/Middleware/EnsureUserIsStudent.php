@@ -17,7 +17,7 @@ class EnsureUserIsStudent
     public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::user();
-        if ($user && ($user->hasRole('student') || $user->student)) {
+        if ($user && ($user->hasRole('student') || $user->student || $user->hasRole(['librarian', 'admin', 'super_admin']))) {
             return $next($request);
         }
 

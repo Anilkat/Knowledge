@@ -63,7 +63,7 @@
                                     {{ $memberCode }}
                                 </div>
                                 <div class="text-white text-opacity-80 small" style="font-size: 0.72rem; line-height: 1.3;">
-                                    <div><strong>Dept:</strong> {{ $deptName }}</div>
+                                    <div><strong>{{ $user->student ? 'Program' : 'Dept' }}:</strong> {{ $deptName }}</div>
                                     @if($semName)
                                         <div><strong>Level:</strong> Semester {{ $semName }} ({{ ucfirst($roleName) }})</div>
                                     @else
@@ -74,15 +74,19 @@
                         </div>
 
                         <!-- QR Code & Barcode Row -->
-                        <div class="card-id-footer p-3 bg-white d-flex justify-content-between align-items-center gap-3">
-                            <div style="flex: 1;">
-                                <svg id="memberBarcodeSvg" style="width: 100%; max-width: 190px; height: 42px;"></svg>
-                                <div class="text-center font-monospace text-muted" style="font-size: 0.68rem; letter-spacing: 2px;">{{ $memberCode }}</div>
+                        <div class="card-id-footer bg-white d-flex justify-content-between align-items-center" style="padding: 12px 18px 12px 16px; border-top: 1px solid #f1f5f9;">
+                            <!-- Barcode Column -->
+                            <div class="d-flex flex-column align-items-center justify-content-center" style="flex: 1; min-width: 0; padding-right: 12px;">
+                                <svg id="memberBarcodeSvg" style="max-width: 100%; height: 38px; display: block;"></svg>
+                                <div class="text-center font-monospace text-muted fw-bold mt-1" style="font-size: 0.68rem; letter-spacing: 1.5px;">{{ $memberCode }}</div>
                             </div>
 
-                            <div class="text-center" style="flex-shrink: 0;">
-                                <img src="{{ $user->qr_code_url }}" alt="Verification QR Code" style="width: 68px; height: 68px; border-radius: 8px; border: 1px solid #e2e8f0; padding: 2px;">
-                                <div class="text-muted" style="font-size: 0.58rem; font-weight: 600; text-transform: uppercase; margin-top: 2px;">Scan to Verify</div>
+                            <!-- QR Code Column -->
+                            <div class="text-center d-flex flex-column align-items-center justify-content-center" style="flex-shrink: 0; width: 78px;">
+                                <div style="background: #ffffff; padding: 3px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: inline-block;">
+                                    <img src="{{ $user->qr_code_url }}" alt="Verification QR Code" style="width: 60px; height: 60px; display: block; border-radius: 4px;">
+                                </div>
+                                <div class="text-muted text-nowrap fw-bold" style="font-size: 0.56rem; text-transform: uppercase; margin-top: 3px; letter-spacing: 0.4px;">Scan to Verify</div>
                             </div>
                         </div>
                     </div>
@@ -214,6 +218,13 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         renderCardBarcode();
+
+        const libModal = document.getElementById('libraryCardModal');
+        if (libModal) {
+            libModal.addEventListener('shown.bs.modal', function() {
+                renderCardBarcode();
+            });
+        }
     });
 
     function renderCardBarcode() {
@@ -225,7 +236,8 @@
                     displayValue: false,
                     lineColor: "#1e293b",
                     margin: 0,
-                    height: 38
+                    width: 1.35,
+                    height: 36
                 });
             } catch (e) {
                 console.warn('Barcode generation fallback:', e);
@@ -320,7 +332,7 @@
                         align-items: center;
                     }
                     .card-id-footer {
-                        padding: 12px 16px;
+                        padding: 12px 18px 12px 16px;
                         background: #ffffff !important;
                         display: flex;
                         justify-content: space-between;

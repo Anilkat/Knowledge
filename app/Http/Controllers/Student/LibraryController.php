@@ -22,7 +22,7 @@ class LibraryController extends Controller
     
     public function reserved()
     {
-        $reservations = Reservation::with(['book.author'])
+        $reservations = Reservation::with(['book.author', 'bookCopy'])
             ->where('user_id', Auth::id())
             ->orderBy('id', 'desc')
             ->get();

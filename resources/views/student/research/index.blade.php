@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Research Repository')
+@section('title', 'Project Reports & Research')
 
 @section('content')
 <div class="row mb-4 animate-in">
@@ -7,15 +7,15 @@
         <div class="glass-card">
             <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <h4 style="font-weight: 800; color: var(--text-primary); margin: 0;">
-                    <i class="bi bi-mortarboard text-primary me-2"></i> Research Repository
+                    <i class="bi bi-folder2-open text-primary me-2"></i> Project Reports &amp; Research
                 </h4>
                 
                 <div class="d-flex gap-2 flex-wrap">
                     <a href="{{ route('student.research.index') }}" class="btn {{ $type == 'all' ? 'btn-primary-glow' : 'btn-outline-primary' }} btn-sm rounded-pill px-3">All</a>
+                    <a href="{{ route('student.research.index', ['type' => 'Project Reports']) }}" class="btn {{ $type == 'Project Reports' ? 'btn-primary-glow' : 'btn-outline-primary' }} btn-sm rounded-pill px-3">Project Reports</a>
                     <a href="{{ route('student.research.index', ['type' => 'Thesis']) }}" class="btn {{ $type == 'Thesis' ? 'btn-primary-glow' : 'btn-outline-primary' }} btn-sm rounded-pill px-3">Thesis</a>
                     <a href="{{ route('student.research.index', ['type' => 'Journals']) }}" class="btn {{ $type == 'Journals' ? 'btn-primary-glow' : 'btn-outline-primary' }} btn-sm rounded-pill px-3">Journals</a>
                     <a href="{{ route('student.research.index', ['type' => 'Conference Papers']) }}" class="btn {{ $type == 'Conference Papers' ? 'btn-primary-glow' : 'btn-outline-primary' }} btn-sm rounded-pill px-3">Conference Papers</a>
-                    <a href="{{ route('student.research.index', ['type' => 'Project Reports']) }}" class="btn {{ $type == 'Project Reports' ? 'btn-primary-glow' : 'btn-outline-primary' }} btn-sm rounded-pill px-3">Project Reports</a>
                 </div>
             </div>
         </div>
@@ -65,9 +65,9 @@
     @empty
         <div class="col-12 text-center py-5 animate-in">
             <div class="glass-card p-5">
-                <i class="bi bi-search mb-3 d-block" style="font-size: 3rem; color: var(--text-muted);"></i>
-                <h4 style="font-weight: 700; color: var(--text-primary);">No Research Papers Found</h4>
-                <p class="text-muted">We couldn't find any papers matching the selected type.</p>
+                <i class="bi bi-folder-x mb-3 d-block" style="font-size: 3rem; color: var(--text-muted);"></i>
+                <h4 style="font-weight: 700; color: var(--text-primary);">No Project Reports Found</h4>
+                <p class="text-muted">We couldn't find any projects matching the selected type.</p>
             </div>
         </div>
     @endforelse

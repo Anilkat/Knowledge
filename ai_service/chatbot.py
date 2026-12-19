@@ -31,6 +31,14 @@ INTENTS = {
     'latest_papers': [
         'latest papers in', 'new publications in', 'latest research articles',
         'भर्खरैका अनुसन्धान', 'नयाँ रिसर्च पेपरहरु', 'भर्खरै प्रकाशित रिसर्च'
+    ],
+    'my_profile': [
+        'who am i', 'my profile', 'my account', 'my details', 'tell me about myself',
+        'show my information', 'my membership', 'my member id', 'my student id',
+        'what is my name', 'my library card', 'my registration', 'about me',
+        'my info', 'show my profile', 'view my account', 'my library account',
+        'मेरो प्रोफाइल', 'मेरो विवरण', 'मेरो जानकारी', 'मेरो सदस्यता',
+        'मेरो नाम के हो', 'मेरो विद्यार्थी आईडी', 'मलाई को भनिन्छ'
     ]
 }
 
@@ -58,6 +66,13 @@ def detect_intent(query_text):
     
     # Keyword-based fallbacks for better accuracy
     q = query_text.lower()
+    
+    # Check user profile / account info
+    if any(k in q for k in ['my profile', 'my account', 'my details', 'my info', 'who am i',
+                             'my membership', 'my member id', 'my student id', 'about me',
+                             'my library card', 'मेरो प्रोफाइल', 'मेरो विवरण', 'मेरो जानकारी',
+                             'मेरो सदस्यता', 'मेरो नाम', 'मेरो विद्यार्थी']):
+        return 'my_profile', 1.0
     
     # Check fine
     if any(k in q for k in ['fine', 'owe', 'money', 'charge', 'जरिवाना', 'फाइन']):
@@ -166,6 +181,13 @@ def generate_chatbot_response(query, user_id=None, db_context=None):
             response = "तपाईंको बाँकी जरिवाना विवरण जाँच गर्दैछु..."
         else:
             response = "Checking your outstanding fine details..."
+
+    elif intent == 'my_profile':
+        action = 'my_profile'
+        if is_nepali:
+            response = "तपाईंको पुस्तकालय खाताको विवरण ल्याउँदैछु..."
+        else:
+            response = "Fetching your library account and profile details..."
             
     elif intent == 'latest_papers':
         action = 'latest_papers'

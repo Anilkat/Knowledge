@@ -8,7 +8,7 @@ class ResearchPaper extends Model
 {
     protected $fillable = [
         'title', 'authors', 'abstract', 'keywords', 'doi', 
-        'department', 'publication_year', 'pdf_path', 
+        'department', 'program', 'publication_year', 'pdf_path', 
         'citation_count', 'view_count', 'download_count', 'paper_type'
     ];
 

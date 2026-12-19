@@ -59,18 +59,24 @@
                     <div class="col-lg-2 col-md-6">
                         <label for="book_id" class="form-label">Book to Issue</label>
                         <select class="form-select" id="book_id" name="book_id">
-                            <option value="">-- Choose Available Book --</option>
+                            <option value="" data-original-title="-- Choose Available Book --">-- Choose Available Book --</option>
                             @foreach(\App\Models\Book::where('available_copies', '>', 0)->get() as $b)
-                                <option value="{{ $b->id }}" data-isbn="{{ $b->isbn }}" data-code="{{ $b->book_code }}">{{ $b->title }} ({{ $b->available_copies }} copies left)</option>
+                                <option value="{{ $b->id }}" data-isbn="{{ $b->isbn }}" data-code="{{ $b->book_code }}" data-original-title="{{ $b->title }} ({{ $b->available_copies }} copies left)">{{ $b->title }} ({{ $b->available_copies }} copies left)</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-lg-2 col-md-6 d-grid align-self-end">
-                        <button type="submit" class="btn-primary-glow" style="height: 44px;">Issue Book</button>
+                        <button type="submit" id="issueBookSubmitBtn" class="btn-primary-glow" style="height: 44px;">Issue Book</button>
                     </div>
-                    <!-- Status alerts for patron & book lookup -->
+                    <!-- Status alerts for patron & book lookup & duplicate prevention -->
                     <div class="col-12" id="patronLookupStatus" style="display: none;">
                         <div class="p-2.5 rounded-3 small d-flex align-items-center justify-content-between flex-wrap gap-2" id="patronLookupStatusContent" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);"></div>
+                    </div>
+                    <div class="col-12" id="duplicateWarningStatus" style="display: none;">
+                        <div class="p-2.5 rounded-3 small d-flex align-items-center gap-2 fw-semibold" id="duplicateWarningContent" style="background: rgba(239, 68, 68, 0.09); border: 1px solid rgba(239, 68, 68, 0.35); color: #dc2626;">
+                            <i class="bi bi-shield-x fs-6"></i>
+                            <span id="duplicateWarningText"></span>
+                        </div>
                     </div>
                     <div class="col-12" id="barcodeLookupStatus" style="display: none;">
                         <div class="p-2 rounded-2 small d-flex align-items-center gap-2" id="barcodeLookupStatusContent" style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2);"></div>
@@ -86,22 +92,46 @@
     <div class="col-12">
         <div class="glass-card">
             <div class="card-body p-4">
+                @php
+                    $activeTab = request('tab');
+                    if (!$activeTab) {
+                        if (request()->has('reservations_page')) {
+                            $activeTab = 'reservations';
+                        } elseif (request()->has('renewals_page')) {
+                            $activeTab = 'renewals';
+                        } else {
+                            $activeTab = 'loans';
+                        }
+                    }
+                @endphp
                 <ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="pills-loans-tab" data-bs-toggle="pill" data-bs-target="#pills-loans" type="button" role="tab" aria-controls="pills-loans" aria-selected="true">
+                        <button class="nav-link {{ $activeTab === 'loans' ? 'active' : '' }}" id="pills-loans-tab" data-bs-toggle="pill" data-bs-target="#pills-loans" type="button" role="tab" aria-controls="pills-loans" aria-selected="{{ $activeTab === 'loans' ? 'true' : 'false' }}">
                             <i class="bi bi-journals"></i> Active Loans ({{ $borrowings->total() }})
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="pills-res-tab" data-bs-toggle="pill" data-bs-target="#pills-res" type="button" role="tab" aria-controls="pills-res" aria-selected="false">
+                        <button class="nav-link {{ $activeTab === 'renewals' ? 'active' : '' }}" id="pills-renewals-tab" data-bs-toggle="pill" data-bs-target="#pills-renewals" type="button" role="tab" aria-controls="pills-renewals" aria-selected="{{ $activeTab === 'renewals' ? 'true' : 'false' }}">
+                            <i class="bi bi-arrow-repeat"></i> Renewal Requests
+                            @if(($pendingRenewalsCount ?? 0) > 0)
+                                <span class="badge bg-warning text-dark ms-1 rounded-pill">{{ $pendingRenewalsCount }}</span>
+                            @endif
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {{ $activeTab === 'reservations' ? 'active' : '' }}" id="pills-res-tab" data-bs-toggle="pill" data-bs-target="#pills-res" type="button" role="tab" aria-controls="pills-res" aria-selected="{{ $activeTab === 'reservations' ? 'true' : 'false' }}">
                             <i class="bi bi-bookmark-star"></i> Reservations ({{ $reservations->total() }})
+                            @php $pendingResCount = $reservations->where('status', 'pending')->count(); @endphp
+                            @if($pendingResCount > 0)
+                                <span class="badge bg-warning text-dark ms-1 rounded-pill">{{ $pendingResCount }}</span>
+                            @endif
                         </button>
                     </li>
                 </ul>
 
                 <div class="tab-content" id="pills-tabContent">
                     <!-- Active Loans Tab -->
-                    <div class="tab-pane fade show active" id="pills-loans" role="tabpanel" aria-labelledby="pills-loans-tab">
+                    <div class="tab-pane fade {{ $activeTab === 'loans' ? 'show active' : '' }}" id="pills-loans" role="tabpanel" aria-labelledby="pills-loans-tab">
                         <div class="table-responsive">
                             <table class="table-modern w-100">
                                 <thead>
@@ -127,19 +157,31 @@
                                                 <small class="text-muted" style="font-size: 0.72rem;">{{ $borrow->user->email }}</small>
                                             </td>
                                             <td style="font-size: 0.83rem; color: var(--text-secondary);">
-                                                <div>Issued: {{ $borrow->issue_date }}</div>
-                                                <div>Due: {{ $borrow->due_date }}</div>
+                                                <div>Issued: {{ \Carbon\Carbon::parse($borrow->issue_date)->format('Y-m-d') }}</div>
+                                                <div>Due: {{ \Carbon\Carbon::parse($borrow->due_date)->format('Y-m-d') }}</div>
+                                                @if($borrow->renewal_status === 'pending')
+                                                    <div class="mt-1">
+                                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.68rem; font-weight: 600;">
+                                                            <i class="bi bi-hourglass-split me-0.5"></i>Renewal Requested
+                                                        </span>
+                                                    </div>
+                                                @elseif(($borrow->renewal_count ?? 0) > 0)
+                                                    <div class="mt-1">
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.68rem; font-weight: 600;">
+                                                            <i class="bi bi-arrow-repeat me-0.5"></i>Renewed {{ $borrow->renewal_count ?? 0 }}/1
+                                                        </span>
+                                                    </div>
+                                                @endif
                                             </td>
                                             <td>
                                                 <span class="badge-status badge-{{ $borrow->status }}">{{ $borrow->status }}</span>
+                                                @if($borrow->renewal_status === 'pending')
+                                                    <span class="badge bg-warning text-dark ms-1" style="font-size: 0.68rem;">Pending Approval</span>
+                                                @endif
                                             </td>
                                             <td class="text-end">
-                                                <div class="d-inline-flex gap-1">
+                                                <div class="d-inline-flex gap-1 align-items-center">
                                                     @if($borrow->status === 'issued' || $borrow->status === 'overdue')
-                                                        <!-- Predict return risk (FastAPI hook) -->
-                                                        <button class="btn btn-sm btn-ghost" onclick="predictLateReturn({{ $borrow->id }}, '{{ addslashes($borrow->bookCopy->book->title) }}')" style="font-size: 0.75rem; border-color: rgba(6, 214, 160, 0.3); color: var(--accent);">
-                                                            <i class="bi bi-cpu"></i> Predict Risk
-                                                        </button>
                                                         <!-- Return form -->
                                                         <form method="POST" action="{{ route('circulation.return') }}">
                                                             @csrf
@@ -148,14 +190,34 @@
                                                                 Return
                                                             </button>
                                                         </form>
-                                                        <!-- Renew form -->
-                                                        <form method="POST" action="{{ route('circulation.renew') }}">
-                                                            @csrf
-                                                            <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
-                                                            <button type="submit" class="btn btn-sm btn-ghost px-2" style="font-size: 0.75rem;">
-                                                                Renew
+
+                                                        @if($borrow->renewal_status === 'pending')
+                                                            <!-- Approve Renewal Form -->
+                                                            <form method="POST" action="{{ route('circulation.renew.approve') }}" style="display:inline;">
+                                                                @csrf
+                                                                <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
+                                                                <button type="submit" class="btn btn-sm btn-success px-2 py-1" style="font-size: 0.75rem;" title="Approve Renewal Request">
+                                                                    <i class="bi bi-check-lg"></i> Approve
+                                                                </button>
+                                                            </form>
+                                                            <!-- Reject Renewal Trigger -->
+                                                            <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" style="font-size: 0.75rem;" onclick="openRejectRenewalModal({{ $borrow->id }}, '{{ addslashes($borrow->bookCopy->book->title ?? 'Book') }}', '{{ addslashes($borrow->user->name ?? 'Patron') }}')" title="Reject Renewal Request">
+                                                                <i class="bi bi-x-lg"></i> Reject
                                                             </button>
-                                                        </form>
+                                                        @elseif(($borrow->renewal_count ?? 0) < 1)
+                                                            <!-- Renew form (Max 1 renewal allowed) -->
+                                                            <form method="POST" action="{{ route('circulation.renew') }}">
+                                                                @csrf
+                                                                <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
+                                                                <button type="submit" class="btn btn-sm btn-ghost px-2" style="font-size: 0.75rem;" title="Renew book ({{ $borrow->renewal_count ?? 0 }}/1 used)">
+                                                                    Renew ({{ $borrow->renewal_count ?? 0 }}/1)
+                                                                </button>
+                                                            </form>
+                                                        @else
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary px-2 disabled" style="font-size: 0.75rem; opacity: 0.55; cursor: not-allowed;" title="Maximum renewals reached (1/1 allowed)">
+                                                                Max Renewed (1/1)
+                                                            </button>
+                                                        @endif
                                                     @else
                                                         <span class="text-muted" style="font-size: 0.8rem;">Returned</span>
                                                     @endif
@@ -186,48 +248,264 @@
                         </div>
                     </div>
 
-                    <!-- Reservations Tab -->
-                    <div class="tab-pane fade" id="pills-res" role="tabpanel" aria-labelledby="pills-res-tab">
+                    <!-- Renewal Requests Tab -->
+                    <div class="tab-pane fade {{ $activeTab === 'renewals' ? 'show active' : '' }}" id="pills-renewals" role="tabpanel" aria-labelledby="pills-renewals-tab">
                         <div class="table-responsive">
                             <table class="table-modern w-100">
                                 <thead>
                                     <tr>
-                                        <th>Book</th>
+                                        <th>Book & Copy</th>
+                                        <th>Patron</th>
+                                        <th>Current Loan Dates</th>
+                                        <th>Requested On</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($renewalRequests as $req)
+                                        <tr>
+                                            <td>
+                                                <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-primary);">
+                                                    {{ $req->bookCopy->book->title ?? 'N/A' }}
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2 mt-1">
+                                                    <small class="text-muted" style="font-size: 0.72rem;">Barcode: {{ $req->bookCopy->copy_code }}</small>
+                                                    <small class="text-muted" style="font-size: 0.72rem;">• Author: {{ $req->bookCopy->book->author->name ?? 'Unknown' }}</small>
+                                                </div>
+                                                @if($req->renewal_note)
+                                                    <div class="mt-1 small text-secondary fst-italic" style="font-size: 0.74rem;">
+                                                        <i class="bi bi-chat-left-text me-1"></i>"{{ $req->renewal_note }}"
+                                                    </div>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);">{{ $req->user->name ?? 'Unknown' }}</div>
+                                                <small class="text-muted" style="font-size: 0.72rem;">{{ $req->user->email ?? '' }}</small>
+                                                <div class="mt-0.5">
+                                                    <span class="badge bg-secondary-subtle text-secondary border px-1.5 py-0.5" style="font-size: 0.65rem;">
+                                                        {{ ucfirst($req->user->roles->first()->name ?? 'Member') }}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td style="font-size: 0.83rem; color: var(--text-secondary);">
+                                                <div>Issued: {{ \Carbon\Carbon::parse($req->issue_date)->format('M d, Y') }}</div>
+                                                <div class="fw-semibold {{ \Carbon\Carbon::parse($req->due_date)->isPast() ? 'text-danger' : 'text-primary' }}">
+                                                    Due: {{ \Carbon\Carbon::parse($req->due_date)->format('M d, Y') }}
+                                                </div>
+                                            </td>
+                                            <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                                                {{ $req->renewal_requested_at ? $req->renewal_requested_at->format('M d, Y h:i A') : '—' }}
+                                            </td>
+                                            <td>
+                                                @if($req->renewal_status === 'pending')
+                                                    <span class="badge bg-warning text-dark border border-warning-subtle px-2 py-1" style="font-size: 0.75rem;">
+                                                        <i class="bi bi-hourglass-split me-1"></i>Pending Review
+                                                    </span>
+                                                @elseif($req->renewal_status === 'approved')
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.75rem;">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Approved (1/1)
+                                                    </span>
+                                                    @if($req->reviewer)
+                                                        <div class="text-muted small mt-1" style="font-size: 0.68rem;">By: {{ $req->reviewer->name }}</div>
+                                                    @endif
+                                                @elseif($req->renewal_status === 'rejected')
+                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1" style="font-size: 0.75rem;">
+                                                        <i class="bi bi-x-circle-fill me-1"></i>Declined
+                                                    </span>
+                                                @else
+                                                    <span class="badge bg-secondary-subtle text-secondary px-2 py-1" style="font-size: 0.75rem;">None</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="d-inline-flex gap-1 align-items-center">
+                                                    @if($req->renewal_status === 'pending')
+                                                        <!-- Approve button -->
+                                                        <form method="POST" action="{{ route('circulation.renew.approve') }}" style="display:inline;">
+                                                            @csrf
+                                                            <input type="hidden" name="borrowing_id" value="{{ $req->id }}">
+                                                            <button type="submit" class="btn btn-sm btn-success px-2.5 py-1 shadow-sm fw-semibold" style="font-size: 0.75rem;">
+                                                                <i class="bi bi-check-lg me-1"></i>Approve (+{{ \App\Models\Setting::get('renewal_days', 14) }}d)
+                                                            </button>
+                                                        </form>
+                                                        <!-- Reject button -->
+                                                        <button type="button" class="btn btn-sm btn-outline-danger px-2 py-1" style="font-size: 0.75rem;" onclick="openRejectRenewalModal({{ $req->id }}, '{{ addslashes($req->bookCopy?->book?->title ?? 'Book') }}', '{{ addslashes($req->user->name ?? 'Patron') }}')">
+                                                            <i class="bi bi-x-lg me-1"></i>Reject
+                                                        </button>
+                                                    @elseif($req->renewal_status === 'approved')
+                                                        <span class="text-success small fw-semibold"><i class="bi bi-check2-circle me-1"></i>Renewed</span>
+                                                    @else
+                                                        <span class="text-muted small">—</span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">
+                                                <i class="bi bi-check2-circle d-block mb-1 text-success" style="font-size: 1.5rem;"></i>
+                                                No renewal requests at this time.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="6" class="py-3 px-3" style="border-top: 1px solid rgba(0, 0, 0, 0.08); background: #ffffff;">
+                                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                                                <div class="text-secondary small font-monospace" style="color: #64748b; font-size: 0.88rem;">
+                                                    Showing {{ $renewalRequests->firstItem() ?? 0 }} to {{ $renewalRequests->lastItem() ?? 0 }} of {{ $renewalRequests->total() }} entries
+                                                </div>
+                                                <div>
+                                                    {{ $renewalRequests->appends(request()->query())->links('pagination.custom') }}
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Reservations Tab -->
+                    <div class="tab-pane fade {{ $activeTab === 'reservations' ? 'show active' : '' }}" id="pills-res" role="tabpanel" aria-labelledby="pills-res-tab">
+                        <div class="table-responsive">
+                            <table class="table-modern w-100">
+                                <thead>
+                                    <tr>
+                                        <th>Book Details</th>
                                         <th>Patron</th>
                                         <th>Placed Date</th>
-                                        <th>Expiry Date</th>
+                                        <th>Hold / Expiry</th>
                                         <th>Status</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse($reservations as $res)
+                                        @php
+                                            $availableCopies = $res->book ? $res->book->copies->where('status', 'available') : collect();
+                                        @endphp
                                         <tr>
                                             <td>
                                                 <div style="font-weight: 600; font-size: 0.88rem; color: var(--text-primary);">
-                                                    {{ $res->book->title ?? 'N/A' }}
+                                                    {{ $res->book?->title ?? 'N/A' }}
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2 mt-1">
+                                                    <small class="text-muted" style="font-size: 0.72rem;">{{ $res->book?->author?->name ?? 'Unknown Author' }}</small>
+                                                    @if($res->status === 'pending')
+                                                        @if($availableCopies->count() > 0)
+                                                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.68rem;">
+                                                                <i class="bi bi-check2"></i> {{ $availableCopies->count() }} Available
+                                                            </span>
+                                                        @else
+                                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size: 0.68rem;">
+                                                                <i class="bi bi-x-circle"></i> 0 Available
+                                                            </span>
+                                                        @endif
+                                                    @elseif(in_array($res->status, ['reserved', 'hold']) && $res->bookCopy)
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.68rem;">
+                                                             <i class="bi bi-upc"></i> Held Copy: {{ $res->bookCopy->copy_code }}
+                                                        </span>
+                                                    @endif
                                                 </div>
                                             </td>
                                             <td>
-                                                <div style="font-size: 0.85rem; color: var(--text-primary);">{{ $res->user->name }}</div>
+                                                <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);">{{ $res->user?->name ?? 'Patron' }}</div>
+                                                <small class="text-muted" style="font-size: 0.72rem;">{{ $res->user?->email ?? '' }}</small>
                                             </td>
-                                            <td style="font-size: 0.83rem; color: var(--text-secondary);">{{ $res->reservation_date }}</td>
-                                            <td style="font-size: 0.83rem; color: var(--text-secondary);">{{ $res->expiry_date }}</td>
+                                            <td style="font-size: 0.83rem; color: var(--text-secondary);">
+                                                {{ \Carbon\Carbon::parse($res->reservation_date)->format('M d, Y') }}
+                                            </td>
+                                            <td style="font-size: 0.83rem; color: var(--text-secondary);">
+                                                @if(in_array($res->status, ['reserved', 'hold']))
+                                                    <span class="text-primary fw-semibold">
+                                                        <i class="bi bi-clock me-1"></i>Pickup by {{ \Carbon\Carbon::parse($res->expiry_date)->format('M d, Y') }}
+                                                    </span>
+                                                @else
+                                                    {{ \Carbon\Carbon::parse($res->expiry_date)->format('M d, Y') }}
+                                                @endif
+                                            </td>
                                             <td>
-                                                <span class="badge-status badge-{{ $res->status }}">{{ $res->status }}</span>
+                                                @if($res->status === 'pending')
+                                                    <span class="badge-status badge-pending">
+                                                        <i class="bi bi-hourglass-split me-1"></i>Pending Review
+                                                    </span>
+                                                @elseif(in_array($res->status, ['reserved', 'hold']))
+                                                    <span class="badge-status badge-reserved">
+                                                        <i class="bi bi-bookmark-check me-1"></i>Ready for Pickup
+                                                    </span>
+                                                @elseif(in_array($res->status, ['fulfilled', 'completed']))
+                                                    <span class="badge-status badge-fulfilled">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Completed
+                                                    </span>
+                                                @elseif($res->status === 'cancelled')
+                                                    <span class="badge-status badge-cancelled">Cancelled</span>
+                                                @else
+                                                    <span class="badge-status badge-{{ $res->status }}">{{ $res->status }}</span>
+                                                @endif
                                             </td>
                                             <td class="text-end">
-                                                @if($res->status === 'pending')
-                                                    <form method="POST" action="{{ route('circulation.cancel-reservation') }}">
+                                                <div class="d-inline-flex align-items-center gap-1">
+                                                    @if($res->status === 'pending')
+                                                        @if($availableCopies->count() > 0)
+                                                            <!-- Put on Hold Button (Opens Modal) -->
+                                                            <button type="button" class="btn btn-sm btn-primary px-2 py-1 text-white shadow-sm" style="font-size: 0.75rem; border-radius: 6px;"
+                                                                onclick="openHoldModal({{ $res->id }}, '{{ addslashes($res->book?->title ?? '') }}', '{{ addslashes($res->user?->name ?? 'Patron') }}', '{{ addslashes($res->user?->email ?? '') }}', '{{ \Carbon\Carbon::parse($res->reservation_date)->format('M d, Y') }}', {{ json_encode($availableCopies->map(fn($c) => ['id' => $c->id, 'code' => $c->copy_code])->values()) }})">
+                                                                <i class="bi bi-bookmark-plus me-1"></i> Put on Hold
+                                                            </button>
+                                                        @else
+                                                            <button type="button" class="btn btn-sm btn-secondary px-2 py-1 text-white opacity-50" style="font-size: 0.75rem; border-radius: 6px;" disabled title="No copies available to place on hold">
+                                                                <i class="bi bi-dash-circle me-1"></i> No Copies
+                                                            </button>
+                                                        @endif
+
+                                                        <!-- Cancel Reservation Form -->
+                                                        <form method="POST" action="{{ route('circulation.cancel-reservation') }}" onsubmit="return confirm('Cancel this reservation for {{ addslashes($res->user?->name ?? 'this patron') }}?');">
+                                                            @csrf
+                                                            <input type="hidden" name="reservation_id" value="{{ $res->id }}">
+                                                            <button type="submit" class="btn btn-sm btn-ghost text-danger px-2 py-1" style="font-size: 0.75rem; border-color: rgba(239, 68, 68, 0.2);">
+                                                                Cancel
+                                                            </button>
+                                                        </form>
+
+                                                    @elseif(in_array($res->status, ['reserved', 'hold']))
+                                                        <!-- Direct Issue Book Form -->
+                                                        <form method="POST" action="{{ route('circulation.fulfill-reservation') }}" onsubmit="return confirm('Issue reserved copy to {{ addslashes($res->user?->name ?? 'this patron') }}? This will finalize the loan and complete the reservation.');">
+                                                            @csrf
+                                                            <input type="hidden" name="reservation_id" value="{{ $res->id }}">
+                                                            @if($res->book_copy_id)
+                                                                <input type="hidden" name="book_copy_id" value="{{ $res->book_copy_id }}">
+                                                            @endif
+                                                            <button type="submit" class="btn btn-sm btn-success px-2 py-1 text-white shadow-sm" style="font-size: 0.75rem; font-weight: 600; border-radius: 6px;">
+                                                                <i class="bi bi-box-arrow-up-right me-1"></i> Issue Book
+                                                            </button>
+                                                        </form>
+
+                                                        <!-- Cancel Hold Form -->
+                                                        <form method="POST" action="{{ route('circulation.cancel-reservation') }}" onsubmit="return confirm('Cancel this hold? The held copy will be returned to available status.');">
+                                                            @csrf
+                                                            <input type="hidden" name="reservation_id" value="{{ $res->id }}">
+                                                            <button type="submit" class="btn btn-sm btn-ghost text-danger px-2 py-1" style="font-size: 0.75rem; border-color: rgba(239, 68, 68, 0.2);">
+                                                                Cancel Hold
+                                                            </button>
+                                                        </form>
+
+                                                    @elseif(in_array($res->status, ['fulfilled', 'completed']))
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.75rem;">
+                                                            <i class="bi bi-check2-all me-1"></i> Book Issued
+                                                        </span>
+                                                    @endif
+
+                                                    <!-- Delete Reservation Form -->
+                                                    <form method="POST" action="{{ route('circulation.delete-reservation') }}" onsubmit="return confirm('Permanently delete this reservation for {{ addslashes($res->user?->name ?? 'this patron') }}? This action cannot be undone.');">
                                                         @csrf
                                                         <input type="hidden" name="reservation_id" value="{{ $res->id }}">
-                                                        <button type="submit" class="btn btn-sm btn-ghost text-danger px-2" style="font-size: 0.75rem; border-color: rgba(239, 68, 68, 0.2);">
-                                                            Cancel
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger px-2 py-1" style="font-size: 0.75rem; border-radius: 6px;" title="Delete Reservation">
+                                                            <i class="bi bi-trash3"></i> Delete
                                                         </button>
                                                     </form>
-                                                @else
-                                                    <span class="text-muted" style="font-size: 0.8rem;">—</span>
-                                                @endif
+                                                </div>
                                             </td>
                                         </tr>
                                     @empty
@@ -255,6 +533,140 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Standalone Approve & Hold Reservation Modal -->
+<div class="modal fade" id="holdReservationModal" tabindex="-1" aria-labelledby="holdReservationModalLabel" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 14px; border: 1px solid rgba(0,0,0,0.12); box-shadow: 0 16px 40px rgba(0,0,0,0.2); background: #ffffff; overflow: hidden;">
+            <form method="POST" action="{{ route('circulation.hold-reservation') }}" id="holdReservationForm">
+                @csrf
+                <input type="hidden" name="reservation_id" id="holdModalReservationId" value="">
+                
+                <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(99, 102, 241, 0.02)); border-bottom: 1px solid rgba(0,0,0,0.08);">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                            <i class="bi bi-bookmark-check-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="holdReservationModalLabel" style="font-size: 1.05rem;">
+                                Approve & Put on Hold
+                            </h5>
+                            <small class="text-muted" style="font-size: 0.75rem;">Reserve a physical copy and notify the patron</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body p-4">
+                    <div class="p-3 mb-3 rounded-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Book Title:</span>
+                            <strong class="text-dark small text-end" id="holdModalBookTitle" style="max-width: 65%;"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Patron:</span>
+                            <span class="text-dark small fw-semibold text-end" id="holdModalPatron"></span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small">Request Date:</span>
+                            <span class="text-muted small" id="holdModalDate"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Select Available Copy to Hold <span class="text-danger">*</span></label>
+                        <select name="book_copy_id" id="holdModalCopySelect" class="form-select" required>
+                            <!-- Populated dynamically via JS -->
+                        </select>
+                        <div class="form-text" style="font-size: 0.72rem;">The selected copy will be placed into "Reserved" status and held at the circulation desk.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Hold Duration (Pickup Window)</label>
+                        <select name="hold_days" class="form-select">
+                            <option value="3" selected>3 Days (Standard Pickup Window)</option>
+                            <option value="5">5 Days (Extended)</option>
+                            <option value="7">7 Days (Maximum)</option>
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info py-2 px-3 mb-0 d-flex align-items-start gap-2" style="font-size: 0.78rem; border-radius: 8px; background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.25);">
+                        <i class="bi bi-bell-fill text-info mt-1"></i>
+                        <div>
+                            <strong>Instant Notification:</strong> The student will receive an in-app alert informing them to visit the circulation desk before the hold expires.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-3 px-4 border-top" style="background: #fafafa;">
+                    <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="holdModalSubmitBtn" class="btn btn-sm btn-primary-glow text-white px-4 fw-bold shadow-sm" style="cursor: pointer; pointer-events: auto !important; position: relative; z-index: 10;">
+                        <i class="bi bi-check2-circle me-1"></i> Confirm & Put on Hold
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Renewal Request Modal -->
+<div class="modal fade" id="rejectRenewalModal" tabindex="-1" aria-labelledby="rejectRenewalModalLabel" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 14px; border: 1px solid rgba(0,0,0,0.12); box-shadow: 0 16px 40px rgba(0,0,0,0.2); background: #ffffff; overflow: hidden;">
+            <form method="POST" action="{{ route('circulation.renew.reject') }}" id="rejectRenewalForm">
+                @csrf
+                <input type="hidden" name="borrowing_id" id="rejectRenewalBorrowingId" value="">
+                
+                <div class="modal-header py-3 px-4" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.02)); border-bottom: 1px solid rgba(0,0,0,0.08);">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 36px; height: 36px; border-radius: 10px; background: #ef4444; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                            <i class="bi bi-x-circle-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="rejectRenewalModalLabel" style="font-size: 1.05rem;">
+                                Decline Renewal Request
+                            </h5>
+                            <small class="text-muted" style="font-size: 0.75rem;">Provide a reason for declining the renewal request</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body p-4">
+                    <div class="p-3 mb-3 rounded-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Book Title:</span>
+                            <strong class="text-dark small text-end" id="rejectRenewalBookTitle" style="max-width: 65%;"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small">Patron:</span>
+                            <span class="text-dark small fw-semibold text-end" id="rejectRenewalPatron"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-semibold">Reason for Declining (Optional):</label>
+                        <textarea name="reason" class="form-control" rows="3" placeholder="e.g., High demand / reservations pending by other students. Please return by due date." style="border-radius: 8px; font-size: 0.85rem;"></textarea>
+                    </div>
+
+                    <div class="alert alert-warning py-2 px-3 mb-0 d-flex align-items-start gap-2" style="font-size: 0.78rem; border-radius: 8px; background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.25);">
+                        <i class="bi bi-exclamation-triangle-fill text-warning mt-1"></i>
+                        <div>
+                            The patron will receive an in-app notification indicating that the renewal was declined, along with the due date to return the book.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-3 px-4 border-top" style="background: #fafafa;">
+                    <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger px-4 fw-bold shadow-sm">
+                        <i class="bi bi-x-lg me-1"></i> Confirm Decline
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -589,6 +1001,50 @@
     let currentPatronCamIndex = 0;
     let currentBookCamIndex = 0;
 
+    // Barcode & QR Code Clean Helper (strips URLs like /verify/member/STU-2026-0011, JSON payloads, query params)
+    function cleanScannedCode(rawCode) {
+        if (!rawCode) return '';
+        let code = String(rawCode).trim();
+        // Check if JSON payload from 2D QR scanner
+        if (code.startsWith('{') && code.endsWith('}')) {
+            try {
+                const parsed = JSON.parse(code);
+                if (parsed.member_id) return parsed.member_id;
+                if (parsed.user_id) return String(parsed.user_id);
+                if (parsed.verify_url) return cleanScannedCode(parsed.verify_url);
+                if (parsed.code) return parsed.code;
+            } catch (e) {}
+        }
+        // Match member verify URL: /verify/member/{code}
+        const verifyMatch = code.match(/verify\/member\/([^/?#]+)/i);
+        if (verifyMatch && verifyMatch[1]) {
+            return decodeURIComponent(verifyMatch[1]);
+        }
+        // Match book URL: /books/{id}
+        const bookMatch = code.match(/\/books\/(\d+)/i);
+        if (bookMatch && bookMatch[1]) {
+            return bookMatch[1];
+        }
+        // Match general URLs: extract query param ?code= or trailing segment
+        if (code.startsWith('http://') || code.startsWith('https://') || (code.includes('/') && !code.startsWith('{'))) {
+            try {
+                const url = new URL(code, window.location.origin);
+                const queryCode = url.searchParams.get('code') || url.searchParams.get('member_id');
+                if (queryCode) return queryCode;
+                const parts = url.pathname.split('/').filter(Boolean);
+                if (parts.length > 0) {
+                    return decodeURIComponent(parts[parts.length - 1]);
+                }
+            } catch (e) {
+                const parts = code.split('/').filter(Boolean);
+                if (parts.length > 0) {
+                    return decodeURIComponent(parts[parts.length - 1].split('?')[0].split('#')[0]);
+                }
+            }
+        }
+        return code;
+    }
+
     // Beep sound feedback on barcode recognition
     function playScannerBeep() {
         try {
@@ -727,10 +1183,11 @@
 
         const onScanSuccess = (decodedText) => {
             playScannerBeep();
+            const clean = cleanScannedCode(decodedText);
             const input = document.getElementById('patron_scan_input');
             if (input) {
-                input.value = decodedText;
-                executePatronLookup(decodedText);
+                input.value = clean;
+                executePatronLookup(clean);
             }
             const modalInstance = bootstrap.Modal.getInstance(document.getElementById('patronCameraModal'));
             if (modalInstance) modalInstance.hide();
@@ -789,12 +1246,13 @@
         fileScanner.scanFile(file, true)
             .then(decodedText => {
                 playScannerBeep();
+                const clean = cleanScannedCode(decodedText);
                 const mainInput = document.getElementById('patron_scan_input');
                 if (mainInput) {
-                    mainInput.value = decodedText;
-                    executePatronLookup(decodedText);
+                    mainInput.value = clean;
+                    executePatronLookup(clean);
                 }
-                if (statusEl) statusEl.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Found: ${decodedText}</span>`;
+                if (statusEl) statusEl.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Found: ${clean}</span>`;
                 setTimeout(() => {
                     const modalInstance = bootstrap.Modal.getInstance(document.getElementById('patronCameraModal'));
                     if (modalInstance) modalInstance.hide();
@@ -882,10 +1340,11 @@
 
         const onScanSuccess = (decodedText) => {
             playScannerBeep();
+            const clean = cleanScannedCode(decodedText);
             const input = document.getElementById('copy_code_input');
             if (input) {
-                input.value = decodedText;
-                executeBookBarcodeLookup(decodedText);
+                input.value = clean;
+                executeBookBarcodeLookup(clean);
             }
             const modalInstance = bootstrap.Modal.getInstance(document.getElementById('bookCameraModal'));
             if (modalInstance) modalInstance.hide();
@@ -944,12 +1403,13 @@
         fileScanner.scanFile(file, true)
             .then(decodedText => {
                 playScannerBeep();
+                const clean = cleanScannedCode(decodedText);
                 const mainInput = document.getElementById('copy_code_input');
                 if (mainInput) {
-                    mainInput.value = decodedText;
-                    executeBookBarcodeLookup(decodedText);
+                    mainInput.value = clean;
+                    executeBookBarcodeLookup(clean);
                 }
-                if (statusEl) statusEl.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Found: ${decodedText}</span>`;
+                if (statusEl) statusEl.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i>Found: ${clean}</span>`;
                 setTimeout(() => {
                     const modalInstance = bootstrap.Modal.getInstance(document.getElementById('bookCameraModal'));
                     if (modalInstance) modalInstance.hide();
@@ -1035,16 +1495,86 @@
         });
     }
 
-    // Patron QR / Barcode Lookup for Circulation Console
+    // Patron QR / Barcode Lookup & Duplicate Prevention for Book Issuing Console
     const patronScanInput = document.getElementById('patron_scan_input');
     const userSelect = document.getElementById('user_id');
     const patronStatusContainer = document.getElementById('patronLookupStatus');
     const patronStatusContent = document.getElementById('patronLookupStatusContent');
 
-    function executePatronLookup(code) {
+    const barcodeInput = document.getElementById('copy_code_input');
+    const bookSelect = document.getElementById('book_id');
+    const statusContainer = document.getElementById('barcodeLookupStatus');
+    const statusContent = document.getElementById('barcodeLookupStatusContent');
+
+    let currentPatronBorrowedBookIds = new Set();
+    let currentPatronName = '';
+
+    function checkDuplicateIssue() {
+        const dupWarning = document.getElementById('duplicateWarningStatus');
+        const dupText = document.getElementById('duplicateWarningText');
+        const submitBtn = document.getElementById('issueBookSubmitBtn');
+
+        const selectedBookId = bookSelect && bookSelect.value ? parseInt(bookSelect.value, 10) : null;
+
+        if (selectedBookId && currentPatronBorrowedBookIds.has(selectedBookId)) {
+            const selectedOpt = bookSelect.options[bookSelect.selectedIndex];
+            const bookTitle = selectedOpt ? (selectedOpt.dataset.originalTitle || selectedOpt.textContent.replace('🚫 [Already Issued] ', '')) : 'this book';
+            if (dupWarning && dupText) {
+                dupText.innerHTML = `<span><strong>Duplicate Issue Blocked:</strong> <em>${currentPatronName || 'This patron'}</em> already has an active copy of <strong>${bookTitle}</strong> checked out. You cannot assign duplicate books to the same user.</span>`;
+                dupWarning.style.display = 'block';
+            }
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50');
+                submitBtn.title = "Cannot issue duplicate book to this user";
+            }
+            return true;
+        } else {
+            if (dupWarning) dupWarning.style.display = 'none';
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50');
+                submitBtn.title = "";
+            }
+            return false;
+        }
+    }
+
+    function updateBookOptionsForPatron() {
+        if (!bookSelect) return;
+        const options = bookSelect.querySelectorAll('option');
+        options.forEach(opt => {
+            if (!opt.value) return;
+            const bId = parseInt(opt.value, 10);
+            const baseTitle = opt.dataset.originalTitle || opt.textContent.replace('🚫 [Already Issued] ', '');
+            opt.dataset.originalTitle = baseTitle;
+
+            if (currentPatronBorrowedBookIds.has(bId)) {
+                opt.disabled = true;
+                opt.textContent = `🚫 [Already Issued] ${baseTitle}`;
+                opt.style.color = '#ef4444';
+            } else {
+                opt.disabled = false;
+                opt.textContent = baseTitle;
+                opt.style.color = '';
+            }
+        });
+        checkDuplicateIssue();
+    }
+
+    function executePatronLookup(rawCode) {
+        const code = cleanScannedCode(rawCode);
         if (!code) {
             if (patronStatusContainer) patronStatusContainer.style.display = 'none';
+            currentPatronBorrowedBookIds.clear();
+            currentPatronName = '';
+            updateBookOptionsForPatron();
             return;
+        }
+
+        // Clean input value if it contains a URL
+        if (patronScanInput && patronScanInput.value !== code && (patronScanInput.value.includes('/') || patronScanInput.value.includes('http'))) {
+            patronScanInput.value = code;
         }
 
         fetch(`{{ route('members.barcode-lookup') }}?code=${encodeURIComponent(code)}`)
@@ -1052,14 +1582,32 @@
             .then(data => {
                 if (data && data.success && data.user) {
                     const u = data.user;
+                    currentPatronName = u.name;
+                    currentPatronBorrowedBookIds = new Set((u.borrowed_book_ids || []).map(id => parseInt(id, 10)));
+
                     if (userSelect) {
+                        // Ensure option exists in dropdown
+                        let existingOpt = userSelect.querySelector(`option[value="${u.id}"]`);
+                        if (!existingOpt) {
+                            existingOpt = document.createElement('option');
+                            existingOpt.value = u.id;
+                            existingOpt.textContent = `${u.name} (${u.member_id})`;
+                            userSelect.appendChild(existingOpt);
+                        }
                         userSelect.value = u.id;
                     }
+
+                    updateBookOptionsForPatron();
+
                     if (patronStatusContainer && patronStatusContent) {
                         let statusBadge = u.is_eligible 
                             ? `<span class="badge bg-success text-white rounded-pill px-2.5 py-1"><i class="bi bi-check-circle me-1"></i>Eligible</span>`
                             : `<span class="badge bg-danger text-white rounded-pill px-2.5 py-1"><i class="bi bi-exclamation-triangle me-1"></i>Hold (${u.overdue_count} Overdue)</span>`;
                         
+                        let duplicateNotice = currentPatronBorrowedBookIds.size > 0 
+                            ? `<span class="badge bg-warning text-dark rounded-pill px-2.5 py-1"><i class="bi bi-book-half me-1"></i>${currentPatronBorrowedBookIds.size} Active Book(s) Held</span>` 
+                            : '';
+
                         patronStatusContent.innerHTML = `
                             <div class="d-flex align-items-center gap-2">
                                 <div style="width: 32px; height: 32px; border-radius: 50%; background: #4f46e5; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem;">
@@ -1071,14 +1619,19 @@
                                     <span class="text-secondary small">${u.department}</span>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <span class="text-muted small">Active Loans: <strong>${u.active_loans}</strong></span>
+                                ${duplicateNotice}
                                 ${statusBadge}
                             </div>
                         `;
                         patronStatusContainer.style.display = 'block';
                     }
                 } else {
+                    currentPatronBorrowedBookIds.clear();
+                    currentPatronName = '';
+                    updateBookOptionsForPatron();
+
                     if (patronStatusContainer && patronStatusContent) {
                         patronStatusContent.innerHTML = `
                             <div class="text-warning">
@@ -1112,16 +1665,33 @@
         }
     }
 
-    // Barcode Lookup for Book Issuing Console
-    const barcodeInput = document.getElementById('copy_code_input');
-    const bookSelect = document.getElementById('book_id');
-    const statusContainer = document.getElementById('barcodeLookupStatus');
-    const statusContent = document.getElementById('barcodeLookupStatusContent');
+    if (userSelect) {
+        userSelect.addEventListener('change', function() {
+            if (this.value) {
+                executePatronLookup(this.value);
+            } else {
+                currentPatronBorrowedBookIds.clear();
+                currentPatronName = '';
+                updateBookOptionsForPatron();
+            }
+        });
+    }
 
-    function executeBookBarcodeLookup(code) {
+    if (bookSelect) {
+        bookSelect.addEventListener('change', function() {
+            checkDuplicateIssue();
+        });
+    }
+
+    function executeBookBarcodeLookup(rawCode) {
+        const code = cleanScannedCode(rawCode);
         if (!code) {
             if (statusContainer) statusContainer.style.display = 'none';
             return;
+        }
+
+        if (barcodeInput && barcodeInput.value !== code && (barcodeInput.value.includes('/') || barcodeInput.value.includes('http'))) {
+            barcodeInput.value = code;
         }
 
         fetch(`{{ route('books.barcode-lookup') }}?code=${encodeURIComponent(code)}`)
@@ -1129,12 +1699,29 @@
             .then(data => {
                 if (data && data.success && data.book) {
                     if (bookSelect) {
+                        let existingBookOpt = bookSelect.querySelector(`option[value="${data.book.id}"]`);
+                        if (!existingBookOpt) {
+                            existingBookOpt = document.createElement('option');
+                            existingBookOpt.value = data.book.id;
+                            existingBookOpt.dataset.originalTitle = `${data.book.title} (${data.book.available_copies ?? 1} copies left)`;
+                            existingBookOpt.textContent = existingBookOpt.dataset.originalTitle;
+                            bookSelect.appendChild(existingBookOpt);
+                        }
                         bookSelect.value = data.book.id;
                     }
+
+                    checkDuplicateIssue();
+
                     if (statusContainer && statusContent) {
+                        const isDup = currentPatronBorrowedBookIds.has(parseInt(data.book.id, 10));
+                        const dupBadge = isDup 
+                            ? `<span class="badge bg-danger text-white ms-2"><i class="bi bi-x-circle me-1"></i>Already Borrowed by ${currentPatronName || 'Patron'}</span>` 
+                            : '';
+
                         statusContent.innerHTML = `
-                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <i class="bi ${isDup ? 'bi-exclamation-triangle-fill text-danger' : 'bi-check-circle-fill text-success'}"></i>
                             <span>Matched: <strong>${data.book.title}</strong> (${data.match_type}: <code class="text-primary">${data.matched_code}</code>) • Copies Available: <strong>${data.book.available_copies}</strong></span>
+                            ${dupBadge}
                         `;
                         statusContainer.style.display = 'block';
                     }
@@ -1168,5 +1755,92 @@
             }
         });
     }
+
+    // Intercept form submit to strictly enforce duplicate prevention
+    const issueConsoleForm = document.querySelector('form[action*="circulation/issue"]') || document.getElementById('issueBookForm');
+    if (issueConsoleForm) {
+        issueConsoleForm.addEventListener('submit', function(e) {
+            if (checkDuplicateIssue()) {
+                e.preventDefault();
+                alert(`Cannot issue book: ${currentPatronName || 'This patron'} already has an active copy of this book checked out. Duplicate book assignment is not allowed.`);
+                return false;
+            }
+        });
+    }
+
+    // Hold Reservation Modal Trigger
+    window.openHoldModal = function(reservationId, bookTitle, patronName, patronEmail, reservedDate, copies) {
+        document.getElementById('holdModalReservationId').value = reservationId;
+        document.getElementById('holdModalBookTitle').textContent = bookTitle;
+        document.getElementById('holdModalPatron').textContent = patronName + (patronEmail ? ' (' + patronEmail + ')' : '');
+        document.getElementById('holdModalDate').textContent = reservedDate;
+
+        const copySelect = document.getElementById('holdModalCopySelect');
+        copySelect.innerHTML = '';
+        if (copies && copies.length > 0) {
+            copies.forEach(function(copy) {
+                const opt = document.createElement('option');
+                opt.value = copy.id;
+                opt.textContent = copy.code + ' (Available)';
+                copySelect.appendChild(opt);
+            });
+            document.getElementById('holdModalSubmitBtn').disabled = false;
+        } else {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'No available copies for this book';
+            copySelect.appendChild(opt);
+            document.getElementById('holdModalSubmitBtn').disabled = true;
+        }
+
+        const modalEl = document.getElementById('holdReservationModal');
+        const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modalInstance.show();
+    };
+
+    // Reject Renewal Modal Trigger
+    window.openRejectRenewalModal = function(borrowingId, bookTitle, patronName) {
+        document.getElementById('rejectRenewalBorrowingId').value = borrowingId;
+        document.getElementById('rejectRenewalBookTitle').textContent = bookTitle;
+        document.getElementById('rejectRenewalPatron').textContent = patronName;
+        
+        const modalEl = document.getElementById('rejectRenewalModal');
+        const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modalInstance.show();
+    };
+
+    // Tab switching and URL synchronization
+    document.addEventListener('DOMContentLoaded', function() {
+        const tabElList = document.querySelectorAll('#pills-tab button[data-bs-toggle="pill"]');
+        tabElList.forEach(function(tabTriggerEl) {
+            tabTriggerEl.addEventListener('shown.bs.tab', function(event) {
+                const targetId = event.target.getAttribute('data-bs-target');
+                let tabName = 'loans';
+                if (targetId === '#pills-renewals') tabName = 'renewals';
+                if (targetId === '#pills-res') tabName = 'reservations';
+                
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tabName);
+                window.history.replaceState({}, '', url);
+            });
+        });
+
+        // Check hash or query param on load
+        const urlParams = new URLSearchParams(window.location.search);
+        const tabParam = urlParams.get('tab');
+        const hash = window.location.hash;
+
+        if (tabParam === 'reservations' || hash === '#pills-res' || hash === '#reservations') {
+            const resTabBtn = document.getElementById('pills-res-tab');
+            if (resTabBtn) {
+                bootstrap.Tab.getOrCreateInstance(resTabBtn).show();
+            }
+        } else if (tabParam === 'renewals' || hash === '#pills-renewals' || hash === '#renewals') {
+            const renTabBtn = document.getElementById('pills-renewals-tab');
+            if (renTabBtn) {
+                bootstrap.Tab.getOrCreateInstance(renTabBtn).show();
+            }
+        }
+    });
 </script>
 @endsection

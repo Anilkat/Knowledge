@@ -16,12 +16,23 @@ class ResearchController extends Controller
         $user = Auth::user();
         
         $query = ResearchPaper::query();
+
+        if ($user->isCivilEngineeringStudent()) {
+            $query->where(function($q) {
+                $q->where('department', 'like', '%civil%')
+                  ->orWhere('title', 'like', '%civil%')
+                  ->orWhere('keywords', 'like', '%civil%')
+                  ->orWhere('keywords', 'like', '%survey%')
+                  ->orWhere('keywords', 'like', '%structure%');
+            });
+        }
         
         if ($type !== 'all') {
             $query->where('paper_type', $type);
         }
         
         $papers = $query->orderBy('publication_year', 'desc')->paginate(10);
+
         
         return view('student.research.index', compact('papers', 'type'));
     }

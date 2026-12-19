@@ -11,6 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -133,6 +135,9 @@ class UserController extends Controller
             'faculty_code'  => 'nullable|string',
         ]);
 
+        // Keep plain-text copy before hashing so we can include it in the welcome email.
+        $plainPassword = $validated['password'];
+
         $photoPath = null;
         if ($request->hasFile('photo')) {
             $photoPath = $request->file('photo')->store('user_photos', 'public');
@@ -194,7 +199,35 @@ class UserController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.users.index')->with('success', "User '{$user->name}' created successfully.");
+        // Send welcome email directly (synchronous — no queue needed).
+        try {
+            $appName  = config('app.name', 'GyanKosh Library');
+            $loginUrl = url('/login');
+            $userName = $user->name;
+            $userEmail = $user->email;
+
+            Mail::raw(
+                "Hello {$userName},\n\n" .
+                "Welcome to {$appName}! An administrator has created an account for you.\n\n" .
+                "Your Login Credentials:\n" .
+                "  Email   : {$userEmail}\n" .
+                "  Password: {$plainPassword}\n\n" .
+                "Login here: {$loginUrl}\n\n" .
+                "For your security, please change your password immediately after your first login.\n\n" .
+                "If you did not expect this account, please contact the library administration.\n\n" .
+                "Best regards,\n{$appName} Administration",
+                function ($message) use ($userEmail, $userName, $appName) {
+                    $message->to($userEmail, $userName)
+                            ->subject("Your {$appName} Account Has Been Created");
+                }
+            );
+
+            Log::info("Welcome email sent to {$userEmail} for new user ID {$user->id}");
+        } catch (\Exception $e) {
+            Log::error('Welcome email failed for user ' . $user->id . ': ' . $e->getMessage());
+        }
+
+        return redirect()->route('admin.users.index')->with('success', "User '{$user->name}' created successfully. A welcome email has been sent to {$user->email}.");
     }
 
     /**

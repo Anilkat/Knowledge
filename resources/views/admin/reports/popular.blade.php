@@ -357,7 +357,7 @@
             </div>
             <div>
                 <h2>Most Popular & Trending Books</h2>
-                <p>Track top requested titles, checkout frequency, and reader demand analytics.</p>
+                <!-- <p>Track top requested titles, checkout frequency, and reader demand analytics.</p> -->
             </div>
         </div>
 

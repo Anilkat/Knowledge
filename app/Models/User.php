@@ -70,10 +70,13 @@ class User extends Authenticatable
 
     public function hasRole($role)
     {
+        $this->loadMissing('roles');
+
         if (is_array($role)) {
-            return $this->roles()->whereIn('name', $role)->exists();
+            return $this->roles->whereIn('name', $role)->isNotEmpty();
         }
-        return $this->roles()->where('name', $role)->exists();
+
+        return $this->roles->contains('name', $role);
     }
 
     public function hasPermission($permission)
@@ -87,6 +90,23 @@ class User extends Authenticatable
     {
         return $this->hasOne(Student::class);
     }
+
+    public function isCivilEngineeringStudent(): bool
+    {
+        $student = $this->student 
+            ?? Student::where('user_id', $this->id)->first() 
+            ?? Student::where('email', $this->email)->first();
+        return $student?->isCivilEngineering() ?? false;
+    }
+
+    public function isComputerEngineeringStudent(): bool
+    {
+        $student = $this->student 
+            ?? Student::where('user_id', $this->id)->first() 
+            ?? Student::where('email', $this->email)->first();
+        return $student?->isComputerEngineering() ?? false;
+    }
+
 
     public function faculty(): HasOne
     {
@@ -143,4 +163,16 @@ class User extends Authenticatable
         // Encodes the verification URL so scanning with phone camera opens verify page directly
         return 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($this->verification_url);
     }
+
+    /**
+     * Send the password reset notification to the registered user email.
+     *
+     * @param string $token
+     * @return void
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+    }
 }
+

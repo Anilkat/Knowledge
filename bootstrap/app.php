@@ -4,7 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\PreventSqlInjection::class);
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'approved' => \App\Http\Middleware\EnsureUserIsApproved::class,
@@ -33,3 +35,26 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
+
+if (PHP_VERSION_ID >= 80600) {
+    $app->bind(\Illuminate\Foundation\Bootstrap\HandleExceptions::class, function () {
+        return new class extends \Illuminate\Foundation\Bootstrap\HandleExceptions {
+            public function handleError($level, $message, $file = '', $line = 0)
+            {
+                if (
+                    str_contains($message, 'spl_object_hash() is deprecated since 8.6') ||
+                    (
+                        str_contains($message, 'implementing SessionHandlerInterface is missing the') &&
+                        str_contains($message, 'which will be required in PHP 9.0')
+                    )
+                ) {
+                    return true;
+                }
+
+                return parent::handleError($level, $message, $file, $line);
+            }
+        };
+    });
+}
+
+return $app;

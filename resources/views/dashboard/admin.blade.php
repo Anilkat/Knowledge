@@ -161,44 +161,6 @@
     }
 </style>
 
-<!-- Hero Header & Welcome Banner -->
-<div class="row mb-4 animate-in">
-    <div class="col-12">
-        <div class="hero-banner p-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                <div>
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                        @php
-                            $hour = now()->hour;
-                            $greeting = $hour < 12 ? 'Good Morning' : ($hour < 18 ? 'Good Afternoon' : 'Good Evening');
-                        @endphp
-                        <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1" style="font-size: 0.75rem;">
-                            <i class="bi bi-shield-check me-1"></i>Administrator Workspace
-                        </span>
-                        <span class="badge bg-success-subtle text-success border rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5" style="font-size: 0.72rem;">
-                            <span class="pulse-dot" style="background: #10b981;"></span> System Active
-                        </span>
-                    </div>
-                    <h2 class="h3 fw-bold mb-1" style="color: var(--text-primary);">{{ $greeting }}, {{ Auth::user()->name }}! 👋</h2>
-                    <p class="text-secondary mb-0 small">
-                        Here is the real-time library operations intelligence, active borrowings, and resource status.
-                    </p>
-                </div>
-                <div class="d-flex gap-2 flex-wrap align-items-center">
-                    <a href="{{ route('books.index') }}" class="quick-action-btn">
-                        <i class="bi bi-upc-scan text-primary"></i> Scan &amp; Search
-                    </a>
-                    <a href="{{ route('circulation.index') }}" class="quick-action-btn">
-                        <i class="bi bi-arrow-left-right text-success"></i> Circulation Console
-                    </a>
-                    <a href="{{ route('books.create') }}" class="btn-primary-glow" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px; border-radius:14px; padding: 12px 20px;">
-                        <i class="bi bi-plus-circle"></i> Add New Book
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
 <!-- Primary Stats KPI Row -->
 <div class="row g-3 mb-4">
@@ -284,7 +246,7 @@
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2 border-top" style="border-color: rgba(226, 232, 240, 0.6) !important;">
-                <span class="text-secondary small">Total Fines: <strong class="text-danger">Rs.{{ number_format($stats['total_fines'], 0) }}</strong></span>
+                <span class="text-secondary small">Total Fines: <strong class="text-danger" id="stat-total-fines">Rs.{{ number_format(abs($stats['total_fines'] ?? 0), 0) }}</strong></span>
                 <a href="{{ route('admin.reports.overdue') }}" class="small fw-semibold text-danger text-decoration-none">
                     Overdue List <i class="bi bi-chevron-right" style="font-size: 0.7rem;"></i>
                 </a>
@@ -599,6 +561,11 @@
                         const overdueBooks = document.getElementById('stat-overdue-books');
                         if (overdueBooks && data.stats.overdue_books !== undefined) {
                             overdueBooks.innerText = new Intl.NumberFormat().format(data.stats.overdue_books);
+                        }
+
+                        const totalFines = document.getElementById('stat-total-fines');
+                        if (totalFines && data.stats.total_fines !== undefined) {
+                            totalFines.innerText = 'Rs.' + new Intl.NumberFormat().format(Math.abs(data.stats.total_fines));
                         }
 
                         if (booksChartInstance && data.books_overview) {

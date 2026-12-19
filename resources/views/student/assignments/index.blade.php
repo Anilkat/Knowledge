@@ -6,9 +6,21 @@
     <div class="col-12 animate-in">
         <div class="glass-card">
             <div class="card-body">
-                <h4 style="font-weight: 800; color: var(--text-primary); margin-bottom: 24px;">
-                    <i class="bi bi-pencil-square text-primary me-2"></i> My Assignments
-                </h4>
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+                    <h4 style="font-weight: 800; color: var(--text-primary); margin-bottom: 0;">
+                        <i class="bi bi-pencil-square text-primary me-2"></i> My Course Assignments
+                    </h4>
+                    @if(!empty($programName))
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary text-white px-3 py-1.5 rounded-pill font-monospace" style="font-size: 0.78rem;">
+                                <i class="bi bi-mortarboard-fill me-1"></i>{{ $programName }}
+                            </span>
+                            <span class="badge bg-light text-secondary border px-2.5 py-1.5 rounded-pill" style="font-size: 0.78rem;">
+                                <i class="bi bi-calendar3 me-1"></i>{{ $studentSemester ?? 'Current Semester' }}
+                            </span>
+                        </div>
+                    @endif
+                </div>
                 
                 <div class="table-responsive">
                     <table class="table-modern w-100">
@@ -67,7 +79,7 @@
                                 <tr>
                                     <td colspan="6" class="text-center py-5 text-muted">
                                         <i class="bi bi-file-earmark-check mb-2 d-block" style="font-size: 2rem;"></i>
-                                        No assignments found for your department.
+                                        No assignments currently assigned for your enrolled program ({{ $programName ?? 'My Program' }}) and semester.
                                     </td>
                                 </tr>
                             @endforelse

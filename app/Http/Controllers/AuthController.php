@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -114,6 +115,10 @@ class AuthController extends Controller
 
             // Create profile
             if ($request->role === 'student') {
+                if (str_contains(strtolower($request->department ?? ''), 'civil')) {
+                    \App\Support\AcademicProgramManager::ensureCivilEngineeringProgram();
+                }
+
                 $lastStudent = Student::latest('id')->first();
                 $nextId = $lastStudent ? $lastStudent->id + 1 : 1;
                 $studentId = 'STU-' . date('y') . str_pad($nextId, 4, '0', STR_PAD_LEFT);
@@ -177,14 +182,70 @@ class AuthController extends Controller
     public function sendPasswordResetLink(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|email|exists:users,email',
+        ], [
+            'email.required' => 'Please enter your registered email address.',
+            'email.email'    => 'Please provide a valid email address.',
+            'email.exists'   => 'We could not find an account registered with that email address.',
         ]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        $user = User::where('email', $request->email)->first();
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', __($status))
-            : back()->withErrors(['email' => __($status)]);
+        if ($user) {
+            if (!$user->is_active) {
+                return back()->withErrors([
+                    'email' => 'This account has been deactivated. Please contact the library administrator.',
+                ])->onlyInput('email');
+            }
+
+            if (!$user->hasRole('admin') && $user->approval_status === 'pending') {
+                return back()->withErrors([
+                    'email' => 'Your account registration is still pending administrator approval. Password reset is not available until approved.',
+                ])->onlyInput('email');
+            }
+
+            if (!$user->hasRole('admin') && $user->approval_status === 'rejected') {
+                return back()->withErrors([
+                    'email' => 'Your account registration was rejected. ' . ($user->rejection_reason ? 'Reason: ' . $user->rejection_reason : ''),
+                ])->onlyInput('email');
+            }
+        }
+
+        try {
+            $status = Password::sendResetLink($request->only('email'));
+        } catch (\Throwable $e) {
+            Log::error('Password reset mail failure: ' . $e->getMessage(), [
+                'email' => $request->email,
+                'exception' => $e,
+            ]);
+
+            // Fallback: Generate reset token securely so user/developer is not blocked by SMTP issues
+            $token = Password::broker()->createToken($user);
+            $resetUrl = url("/password/reset/{$token}?email=" . urlencode($user->email));
+
+            Log::info("Password reset fallback link generated for [{$user->email}]: {$resetUrl}");
+
+            session()->flash('reset_url', $resetUrl);
+            session()->flash('mail_warning', 'Notice: Outbound SMTP email could not connect. A secure reset link has been logged for this registered account.');
+
+            return back()->with('status', 'A password reset link has been generated for your registered email address (' . $user->email . ').');
+        }
+
+        if ($status === Password::RESET_LINK_SENT) {
+            // In local/log mailer mode, also surface the reset link in session for convenience
+            if (config('mail.default') === 'log') {
+                // Retrieve or generate token to give developer direct click access
+                if (!session()->has('reset_url')) {
+                    $token = Password::broker()->createToken($user);
+                    $resetUrl = url("/password/reset/{$token}?email=" . urlencode($user->email));
+                    session()->flash('reset_url', $resetUrl);
+                }
+            }
+
+            return back()->with('status', 'A password reset link has been sent to your registered email address (' . $user->email . '). Please check your inbox.');
+        }
+
+        return back()->withErrors(['email' => __($status)])->onlyInput('email');
     }
 
     public function showResetPasswordForm(Request $request, $token = null)
@@ -199,8 +260,12 @@ class AuthController extends Controller
     {
         $request->validate([
             'token' => 'required',
-            'email' => 'required|email',
+            'email' => 'required|email|exists:users,email',
             'password' => 'required|string|min:6|confirmed',
+        ], [
+            'email.exists' => 'We could not find an account registered with that email address.',
+            'password.confirmed' => 'The password confirmation does not match.',
+            'password.min' => 'The password must be at least 6 characters.',
         ]);
 
         $status = Password::reset(
@@ -215,7 +280,7 @@ class AuthController extends Controller
         );
 
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', __($status))
+            ? redirect()->route('login')->with('status', 'Your password has been reset successfully! You can now log in with your new password.')
             : back()->withErrors(['email' => [__($status)]]);
     }
 

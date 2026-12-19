@@ -21,17 +21,35 @@ class GyankoshLmsSeeder extends Seeder
             ['name' => 'Science and Technology'],
             ['description' => 'Faculty of Science and Technology']
         );
+        $healthFaculty = AcademicFaculty::firstOrCreate(
+            ['name' => 'Health & Medical Sciences'],
+            ['description' => 'Faculty of Health, Allied & Medical Sciences']
+        );
 
-        // 2. Departments
-        $cs = Department::firstOrCreate(
-            ['code' => 'CS'],
-            ['faculty_id' => $science->id, 'name' => 'Computer Science', 'description' => 'Department of Computer Science']
+        // 2. Departments (Engineering and Health only)
+        $eng = Department::firstOrCreate(
+            ['code' => 'ENG'],
+            ['faculty_id' => $science->id, 'name' => 'Engineering', 'description' => 'Department of Engineering']
+        );
+        $health = Department::firstOrCreate(
+            ['code' => 'HLT'],
+            ['faculty_id' => $healthFaculty->id, 'name' => 'Health', 'description' => 'Department of Health & Medical Sciences']
         );
 
         // 3. Programs
         $bscCsit = Program::firstOrCreate(
             ['code' => 'BScCSIT'],
-            ['department_id' => $cs->id, 'name' => 'BSc in Computer Science and Information Technology', 'duration_years' => 4]
+            ['department_id' => $eng->id, 'name' => 'BSc in Computer Science and Information Technology', 'duration_years' => 4]
+        );
+
+        $progPharm = Program::firstOrCreate(
+            ['name' => 'Diploma in Pharmacy'],
+            ['code' => 'DPHARM', 'department_id' => $health->id, 'duration_years' => 3]
+        );
+
+        $progRadio = Program::firstOrCreate(
+            ['name' => 'Diploma in Diagnostic Radiography (X-RAy)'],
+            ['code' => 'DXRAY', 'department_id' => $health->id, 'duration_years' => 3]
         );
 
         // 4. Semesters

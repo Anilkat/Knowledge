@@ -428,7 +428,7 @@
             </div>
             <div>
                 <h2>Book Issue & Circulation Reports</h2>
-                <p>Track book checkouts, active loans, return rates, and librarian transactions.</p>
+                <!-- <p>Track book checkouts, active loans, return rates, and librarian transactions.</p> -->
             </div>
         </div>
 

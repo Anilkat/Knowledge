@@ -5,10 +5,19 @@
 <div class="row mb-4 animate-in">
     <div class="col-12">
         <div class="glass-card">
-            <div class="card-body">
+            <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h4 style="font-weight: 800; color: var(--text-primary); margin: 0;">
                     <i class="bi bi-bell text-primary me-2"></i> Notifications
                 </h4>
+                @if($notifications->count() > 0)
+                    <form action="{{ route('notifications.clear') }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to clear all notifications?');">
+                        @csrf
+                        <input type="hidden" name="delete" value="1">
+                        <button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-2" style="border-radius: 8px; font-weight: 600; font-size: 0.82rem; padding: 6px 14px;">
+                            <i class="bi bi-trash3"></i> Clear All Notifications
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
     </div>
@@ -23,8 +32,22 @@
                         @foreach($notifications as $notification)
                             <div class="list-group-item bg-transparent border-bottom border-light p-3">
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <h6 class="mb-1 text-primary">{{ $notification->data['title'] ?? 'Notification' }}</h6>
-                                    <small class="text-muted">{{ $notification->created_at->diffForHumans() }}</small>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <h6 class="mb-1 text-primary">{{ $notification->data['title'] ?? 'Notification' }}</h6>
+                                        @if(is_null($notification->read_at))
+                                            <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.65rem;">New</span>
+                                        @endif
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <small class="text-muted">{{ $notification->created_at->diffForHumans() }}</small>
+                                        <form action="{{ route('notifications.clear.single', $notification->id) }}" method="POST" class="d-inline">
+                                            @csrf
+                                            <input type="hidden" name="delete" value="1">
+                                            <button type="submit" class="btn btn-sm btn-link text-muted p-0 text-decoration-none" title="Clear notification" style="opacity: 0.5; transition: all 0.2s;" onmouseover="this.style.opacity=1;this.style.color='#ef4444'" onmouseout="this.style.opacity=0.5;this.style.color=''">
+                                                <i class="bi bi-trash3" style="font-size: 0.82rem;"></i>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
                                 <p class="mb-1 text-secondary small">{{ $notification->data['message'] ?? '' }}</p>
                                 @if(!empty($notification->data['whatsapp_link']))

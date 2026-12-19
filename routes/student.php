@@ -9,8 +9,13 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 })->name('index');
 
+// Module 1: Academic Program & Curriculum
+Route::get('/program', [\App\Http\Controllers\Student\ProgramController::class, 'index'])->name('program.index');
+Route::get('/program/{program}', [\App\Http\Controllers\Student\ProgramController::class, 'show'])->name('program.show');
+
 // Module 2: Profile
 Route::get('/profile', [\App\Http\Controllers\Student\ProfileController::class, 'index'])->name('profile');
+
 
 // Module 3, 4, 5: Library
 Route::get('/library/borrowed', [\App\Http\Controllers\Student\LibraryController::class, 'borrowed'])->name('library.borrowed');
@@ -25,9 +30,17 @@ Route::get('/assignments/{assignment}', [\App\Http\Controllers\Student\Assignmen
 Route::get('/study-resources', [\App\Http\Controllers\Student\StudyResourceController::class, 'index'])->name('study-resources.index');
 Route::get('/study-resources/{resource}', [\App\Http\Controllers\Student\StudyResourceController::class, 'show'])->name('study-resources.show');
 
-// Module 7: Research Repository
-Route::get('/research', [\App\Http\Controllers\Student\ResearchController::class, 'index'])->name('research.index');
-Route::get('/research/{paper}', [\App\Http\Controllers\Student\ResearchController::class, 'show'])->name('research.show');
+// Module 7: Project Repository
+Route::get('/project', [\App\Http\Controllers\Student\ResearchController::class, 'index'])->name('project.index');
+Route::get('/project/{paper}', [\App\Http\Controllers\Student\ResearchController::class, 'show'])->name('project.show');
+Route::post('/project/{paper}/download', [\App\Http\Controllers\Student\ResearchController::class, 'download'])->name('project.download');
+
+Route::get('/research', function (\Illuminate\Http\Request $request) {
+    return redirect()->route('student.project.index', $request->query());
+})->name('research.index');
+Route::get('/research/{paper}', function ($paper) {
+    return redirect()->route('student.project.show', $paper);
+})->name('research.show');
 Route::post('/research/{paper}/download', [\App\Http\Controllers\Student\ResearchController::class, 'download'])->name('research.download');
 
 // Module 10: Downloads History

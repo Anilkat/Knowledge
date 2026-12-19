@@ -2,38 +2,56 @@
 @section('title', $resource->title)
 
 @section('content')
+<div class="mb-3 animate-in">
+    <a href="{{ route('student.study-resources.index') }}" class="btn btn-sm btn-ghost text-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Study Resources
+    </a>
+</div>
+
 <div class="row g-4">
     <div class="col-lg-8 animate-in">
         <div class="glass-card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <h4 style="font-weight: 800; color: var(--text-primary); margin: 0;">
-                        {{ $resource->title }}
-                    </h4>
-                    <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--primary-light);">
-                        {{ $resource->type }}
+            <div class="card-body p-4">
+                <!-- Academic Badges -->
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: var(--primary-light); font-weight: 600; font-size: 0.85rem;">
+                        <i class="bi bi-tag-fill me-1"></i> {{ $resource->type }}
                     </span>
-                </div>
-                
-                <div class="d-flex gap-4 flex-wrap mb-4 text-secondary small">
-                    <div><i class="bi bi-person text-primary"></i> Faculty: {{ $resource->uploader->name ?? 'Admin' }}</div>
-                    <div><i class="bi bi-calendar-event text-warning"></i> Uploaded: {{ $resource->created_at->format('M d, Y') }}</div>
-                    <div><i class="bi bi-eye text-info"></i> Views: {{ $resource->view_count }}</div>
-                    @if($resource->course)
-                        <div><i class="bi bi-journal-bookmark text-success"></i> Course: {{ $resource->course->name }}</div>
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.25); font-size: 0.85rem;">
+                        <i class="bi bi-mortarboard-fill me-1"></i> {{ $resource->program->name ?? ($resource->course->program->name ?? ($programName ?? 'General')) }}
+                    </span>
+                    @if($resource->semester || $resource->course?->semester)
+                        <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.85rem;">
+                            <i class="bi bi-calendar3 me-1"></i> {{ $resource->semester->name ?? $resource->course->semester->name }}
+                        </span>
                     @endif
                 </div>
 
-                <hr style="border-color: var(--border-subtle);">
+                <h3 style="font-weight: 800; color: var(--text-primary); line-height: 1.3;" class="mb-3">
+                    {{ $resource->title }}
+                </h3>
+                
+                <div class="d-flex gap-4 flex-wrap mb-4 text-secondary small py-2 px-3 rounded" style="background: var(--bg-glass); border: 1px solid var(--border-subtle);">
+                    <div><i class="bi bi-person-circle text-primary me-1"></i> Faculty: <strong>{{ $resource->uploader->name ?? 'Faculty Staff' }}</strong></div>
+                    <div><i class="bi bi-calendar-event text-warning me-1"></i> Uploaded: <strong>{{ $resource->created_at ? $resource->created_at->format('M d, Y') : 'N/A' }}</strong></div>
+                    <div><i class="bi bi-eye text-info me-1"></i> Views: <strong>{{ $resource->view_count }}</strong></div>
+                    @if($resource->course)
+                        <div><i class="bi bi-journal-bookmark text-success me-1"></i> Course: <strong>{{ $resource->course->code }} - {{ $resource->course->name }}</strong></div>
+                    @elseif($resource->subject)
+                        <div><i class="bi bi-book text-success me-1"></i> Subject: <strong>{{ $resource->subject }}</strong></div>
+                    @endif
+                </div>
 
-                <div class="my-4 text-primary-light" style="line-height: 1.6; font-size: 1.05rem;">
-                    {!! nl2br(e($resource->description)) !!}
+                <h6 class="fw-bold text-secondary text-uppercase small mb-2" style="letter-spacing: 0.5px;">Resource Description & Overview</h6>
+                <div class="my-3 text-primary-light" style="line-height: 1.7; font-size: 1.05rem;">
+                    {!! nl2br(e($resource->description ?: 'No additional description provided.')) !!}
                 </div>
                 
-                @if($resource->tags)
-                    <div class="mt-4">
-                        @foreach(explode(',', $resource->tags) as $tag)
-                            <span class="badge bg-secondary me-1" style="opacity: 0.8;">#{{ trim($tag) }}</span>
+                @if($resource->keywords || $resource->tags)
+                    <div class="mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+                        <small class="text-muted d-block mb-2">Tags / Keywords:</small>
+                        @foreach(array_filter(array_merge(explode(',', $resource->tags ?? ''), explode(',', $resource->keywords ?? ''))) as $tag)
+                            <span class="badge bg-secondary me-1 mb-1" style="opacity: 0.85;">#{{ trim($tag) }}</span>
                         @endforeach
                     </div>
                 @endif
@@ -44,7 +62,7 @@
     <!-- Actions / Preview Sidebar -->
     <div class="col-lg-4 animate-in" style="animation-delay: 0.1s;">
         <div class="glass-card">
-            <div class="card-body">
+            <div class="card-body p-4">
                 <h5 style="font-weight: 700; color: var(--text-primary); margin-bottom: 20px;">
                     <i class="bi bi-box-arrow-down text-primary me-2"></i> Resource File
                 </h5>
@@ -55,6 +73,10 @@
                             <i class="bi bi-file-earmark-pdf-fill text-danger d-block mb-2" style="font-size: 4rem;"></i>
                         @elseif(in_array($resource->file_type, ['mp4', 'mkv', 'webm']))
                             <i class="bi bi-file-play-fill text-info d-block mb-2" style="font-size: 4rem;"></i>
+                        @elseif(in_array($resource->file_type, ['doc', 'docx']))
+                            <i class="bi bi-file-earmark-word-fill text-primary d-block mb-2" style="font-size: 4rem;"></i>
+                        @elseif(in_array($resource->file_type, ['ppt', 'pptx']))
+                            <i class="bi bi-file-earmark-slides-fill text-warning d-block mb-2" style="font-size: 4rem;"></i>
                         @else
                             <i class="bi bi-file-earmark-text-fill text-primary d-block mb-2" style="font-size: 4rem;"></i>
                         @endif
@@ -66,30 +88,31 @@
                     
                     <div class="d-grid gap-2">
                         @if($resource->allow_preview)
-                            <a href="{{ Storage::url($resource->file_path) }}" target="_blank" class="btn btn-outline-primary">
-                                <i class="bi bi-eye"></i> Preview
+                            <a href="{{ Storage::url($resource->file_path) }}" target="_blank" class="btn btn-outline-primary py-2">
+                                <i class="bi bi-eye me-1"></i> Preview Online
                             </a>
                         @endif
                         
                         @if($resource->allow_download)
-                            <!-- Normally this would point to a download route to increment counter -->
-                            <a href="{{ Storage::url($resource->file_path) }}" download class="btn-primary-glow">
-                                <i class="bi bi-download"></i> Download Resource
+                            <a href="{{ Storage::url($resource->file_path) }}" download class="btn btn-primary-glow py-2">
+                                <i class="bi bi-download me-1"></i> Download Resource
                             </a>
                         @endif
                     </div>
                 @elseif($resource->external_url)
                     <div class="alert-glass info">
                         <i class="bi bi-link-45deg fs-4 d-block text-center mb-2"></i>
-                        <p class="text-center mb-3 small">This resource is hosted externally.</p>
+                        <p class="text-center mb-3 small">This resource is hosted on an external service.</p>
                         <div class="text-center">
-                            <a href="{{ $resource->external_url }}" target="_blank" class="btn btn-sm btn-primary">Open Link <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+                            <a href="{{ $resource->external_url }}" target="_blank" class="btn btn-sm btn-primary">
+                                Open External Link <i class="bi bi-box-arrow-up-right ms-1"></i>
+                            </a>
                         </div>
                     </div>
                 @else
                     <div class="text-center text-muted p-4">
-                        <i class="bi bi-file-x" style="font-size: 2rem;"></i>
-                        <p class="mt-2 small">No file attached to this resource.</p>
+                        <i class="bi bi-file-x" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                        <p class="mt-2 small">No digital file attached to this resource record.</p>
                     </div>
                 @endif
             </div>

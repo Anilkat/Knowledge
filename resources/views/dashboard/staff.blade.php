@@ -151,15 +151,15 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-1">
-                        @php
+                        <!-- @php
                             $hour = now()->hour;
                             $greeting = $hour < 12 ? 'Good Morning' : ($hour < 18 ? 'Good Afternoon' : 'Good Evening');
-                        @endphp
-                        <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1" style="font-size: 0.75rem;">
+                        @endphp -->
+                        <!-- <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1" style="font-size: 0.75rem;">
                             <i class="bi bi-briefcase me-1"></i>Faculty &amp; Staff Profile
-                        </span>
+                        </span> -->
                     </div>
-                    <h2 class="h3 fw-bold mb-1" style="color: var(--text-primary);">{{ $greeting }}, {{ Auth::user()->name }}! 👋</h2>
+                    <h2 class="h3 fw-bold mb-1" style="color: var(--text-primary);"> {{ Auth::user()->name }} </h2>
                     <p class="text-secondary mb-0 small">
                         {{ Auth::user()->faculty ? Auth::user()->faculty->designation . ' • ' . Auth::user()->faculty->department : (Auth::user()->staff ? Auth::user()->staff->role : 'Faculty Member') }}
                     </p>
@@ -168,12 +168,12 @@
                     <button class="quick-action-btn" data-bs-toggle="modal" data-bs-target="#libraryCardModal">
                         <i class="bi bi-qr-code text-primary"></i> Digital Library Pass &amp; QR
                     </button>
-                    <a href="{{ route('books.index') }}" class="btn-primary-glow" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px; border-radius:14px; padding: 12px 20px;">
+                    <!-- <a href="{{ route('books.index') }}" class="btn-primary-glow" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px; border-radius:14px; padding: 12px 20px;">
                         <i class="bi bi-search"></i> Search Catalog
-                    </a>
-                    <a href="{{ route('chatbot.index') }}" class="quick-action-btn">
+                    </a> -->
+                    <!-- <a href="{{ route('chatbot.index') }}" class="quick-action-btn">
                         <i class="bi bi-robot text-primary"></i> Ask Library AI
-                    </a>
+                    </a> -->
                 </div>
             </div>
         </div>
@@ -255,9 +255,11 @@
         <div class="glass-card h-100 p-4">
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <h6 class="fw-bold text-dark m-0 d-flex align-items-center gap-2">
-                    <i class="bi bi-stars text-primary"></i> AI Personalized Book Recommendations
+                    <i class="bi bi-stars text-primary"></i> Book Recommendations
                 </h6>
-                <span class="badge bg-primary-subtle text-primary border rounded-pill" style="font-size: 0.72rem;">Hybrid Model</span>
+                <span class="badge bg-primary-subtle text-primary border rounded-pill" style="font-size: 0.72rem;">
+                    <i class="bi bi-mortarboard-fill me-1"></i>{{ \App\Support\AcademicProgramManager::getStudentProgram(Auth::user()) }}
+                </span>
             </div>
 
             <div class="d-flex flex-column gap-2" id="recommended-books-container">
@@ -283,9 +285,12 @@
                         </div>
                     @endforeach
                 @else
-                    <div class="text-center py-4" id="books-loading">
-                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
-                        <p class="text-muted mb-0 small">Personalizing smart recommendations based on faculty profile...</p>
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-book-half mb-2" style="font-size: 1.8rem; color: #94a3b8;"></i>
+                        <p class="mb-2 small">Explore the library catalog for {{ \App\Support\AcademicProgramManager::getStudentProgram(Auth::user()) }}.</p>
+                        <a href="{{ route('books.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3" style="font-size: 0.78rem;">
+                            Browse Catalog
+                        </a>
                     </div>
                 @endif
             </div>
@@ -294,16 +299,18 @@
 
     <!-- Reading Analytics -->
     <div class="col-xl-6 col-lg-12 animate-in" style="animation-delay: 0.1s;">
-        <div class="glass-card h-100 p-4 d-flex flex-column justify-content-between">
-            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+        <div class="glass-card h-100 p-4 d-flex flex-column">
+            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                 <i class="bi bi-pie-chart-fill text-success"></i> Subject Reading Breakdown
             </h6>
             @if($readingAnalytics->isNotEmpty())
-                <div class="d-flex align-items-center justify-content-center" style="position: relative; height: 230px;">
-                    <canvas id="readingChart"></canvas>
+                <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center my-auto py-3" style="min-height: 250px; width: 100%;">
+                    <div style="position: relative; height: 240px; width: 100%; max-width: 320px;">
+                        <canvas id="readingChart"></canvas>
+                    </div>
                 </div>
             @else
-                <div class="d-flex flex-column align-items-center justify-content-center text-center py-5">
+                <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center py-5 my-auto">
                     <i class="bi bi-journal-text mb-2" style="font-size: 2.2rem; color: #94a3b8;"></i>
                     <p class="text-muted mb-0 small">Subject distribution charts will appear as you borrow catalog materials.</p>
                 </div>
@@ -351,13 +358,23 @@
                                 </td>
                                 <td>
                                     @if($borrow->status === 'issued')
-                                        <form method="POST" action="{{ route('circulation.renew') }}" style="display:inline;">
-                                            @csrf
-                                            <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.75rem;">
-                                                <i class="bi bi-arrow-repeat"></i> Renew
-                                            </button>
-                                        </form>
+                                        @if($borrow->renewal_status === 'pending')
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;" title="Renewal request has been submitted to the librarian and is pending approval">
+                                                <i class="bi bi-hourglass-split"></i> Renewal Pending
+                                            </span>
+                                        @elseif(($borrow->renewal_count ?? 0) < 1)
+                                            <form method="POST" action="{{ route('circulation.renew.request') }}" style="display:inline;">
+                                                @csrf
+                                                <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.75rem;" title="Request renewal from librarian (0/1 used)">
+                                                    <i class="bi bi-arrow-repeat"></i> Renew ({{ $borrow->renewal_count ?? 0 }}/1)
+                                                </button>
+                                            </form>
+                                        @else
+                                            <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2.5 py-1" style="font-size: 0.72rem;" title="Maximum renewals reached (1/1 allowed)">
+                                                <i class="bi bi-slash-circle me-1"></i>Max Renewed (1/1)
+                                            </span>
+                                        @endif
                                     @else
                                         <span class="text-muted small">—</span>
                                     @endif

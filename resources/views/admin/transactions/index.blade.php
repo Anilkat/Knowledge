@@ -429,16 +429,16 @@
                 <i class="bi bi-activity"></i>
             </div>
             <div>
-                <h2>Real-Time Transaction Audit Feed</h2>
-                <p>Monitor system events, book checkouts, returns, user actions, and security logs.</p>
+                <h2>Real-Time Transaction</h2>
+                <!-- <p>Monitor system events, book checkouts, returns, user actions, and security logs.</p> -->
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-3">
+        <!-- <div class="d-flex align-items-center gap-3">
             <div class="live-pulse-badge">
                 <span class="pulse-dot"></span> Live Audit Logging
             </div>
-        </div>
+        </div> -->
     </div>
 
     {{-- Stat Cards Grid --}}

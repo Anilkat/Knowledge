@@ -3,18 +3,63 @@
 
 @section('content')
 <style>
-    .pending-header-card {
-        background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(245, 158, 11, 0.08));
-        border-radius: 16px;
+    .pending-header-banner {
+        background: var(--bg-card, #ffffff);
+        border: 1px solid var(--border-subtle, #e2e8f0);
+        border-radius: var(--radius, 16px);
         padding: 24px 28px;
-        border: 1px solid rgba(79, 70, 229, 0.12);
         margin-bottom: 24px;
+        backdrop-filter: blur(16px);
+        box-shadow: var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.03));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        position: relative;
+        overflow: hidden;
+    }
+    .pending-header-banner::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, #f59e0b, var(--primary, #4f46e5), #10b981);
+    }
+    .header-title-group {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+    .header-icon-box {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(99, 102, 241, 0.12));
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: #d97706;
+    }
+    .header-title-group h2 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        margin: 0 0 2px 0;
+        letter-spacing: -0.4px;
+        color: var(--text-primary, #1e293b);
+    }
+    .header-title-group p {
+        font-size: 0.85rem;
+        color: var(--text-muted, #64748b);
+        margin: 0;
     }
     .stat-card-modern {
-        background: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-        border: none;
+        background: var(--bg-card, #ffffff);
+        border-radius: var(--radius, 16px);
+        box-shadow: var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.03));
+        border: 1px solid var(--border-subtle, #e2e8f0);
         padding: 22px 24px;
         height: 100%;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -36,15 +81,15 @@
     .icon-green { background-color: #dcfce7; color: #16a34a; }
     .icon-red { background-color: #fee2e2; color: #dc2626; }
     
-    .stat-title { font-size: 0.78rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
-    .stat-number { font-size: 1.85rem; font-weight: 800; color: #1e293b; line-height: 1.2; }
+    .stat-title { font-size: 0.78rem; color: var(--text-muted, #64748b); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .stat-number { font-size: 1.85rem; font-weight: 800; color: var(--text-primary, #1e293b); line-height: 1.2; }
     
     .table-card {
-        background: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+        background: var(--bg-card, #ffffff);
+        border-radius: var(--radius, 16px);
+        box-shadow: var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.03));
         padding: 24px;
-        border: none;
+        border: 1px solid var(--border-subtle, #e2e8f0);
     }
     .table-modern {
         width: 100%;
@@ -53,12 +98,12 @@
     }
     .table-modern th {
         font-size: 0.75rem;
-        color: #64748b;
+        color: var(--text-muted, #64748b);
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
         padding: 14px 16px;
-        border-bottom: 2px solid #f1f5f9;
+        border-bottom: 2px solid var(--border-subtle, #e2e8f0);
         background: #f8fafc;
     }
     .table-modern th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
@@ -66,8 +111,8 @@
     .table-modern td {
         padding: 16px;
         font-size: 0.88rem;
-        color: #1e293b;
-        border-bottom: 1px solid #f1f5f9;
+        color: var(--text-primary, #1e293b);
+        border-bottom: 1px solid var(--border-subtle, #e2e8f0);
         vertical-align: middle;
     }
     .table-modern tr:hover td {
@@ -117,14 +162,19 @@
     }
 </style>
 
-<!-- Header Banner -->
-<div class="pending-header-card d-flex justify-content-between align-items-center flex-wrap gap-3">
-    <div>
-        <h4 class="fw-bold mb-1" style="color: #1e293b;"><i class="bi bi-person-check-fill text-warning me-2"></i>Pending User Approvals</h4>
-        <p class="text-secondary mb-0 small">Review, verify, and approve new member registration requests.</p>
+<!-- Page Header Banner -->
+<div class="pending-header-banner">
+    <div class="header-title-group">
+        <div class="header-icon-box">
+            <i class="bi bi-person-check"></i>
+        </div>
+        <div>
+            <h2>Pending User Approvals</h2>
+            <!-- <p>Review and verify registration requests for new members</p> -->
+        </div>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold">
+        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold shadow-sm">
             <i class="bi bi-people me-1"></i> All Users
         </a>
     </div>
@@ -287,8 +337,8 @@
         <div class="avatar-circle mx-auto mb-3" style="width: 70px; height: 70px; background: #dcfce7; color: #16a34a; font-size: 2rem;">
             <i class="bi bi-check-circle-fill"></i>
         </div>
-        <h4 class="fw-bold text-dark mb-1">🎉 Queue Clear!</h4>
-        <p class="text-secondary mb-3" style="max-width: 420px; margin: 0 auto;">There are currently no pending registration requests requiring administrator review.</p>
+        <!-- <h4 class="fw-bold text-dark mb-1">Queue Clear!</h4> -->
+        <p class="text-secondary mb-3" style="max-width: 420px; margin: 0 auto;">There are currently no pending registration requests.</p>
         <a href="{{ route('admin.users.index') }}" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
             <i class="bi bi-people me-1"></i> Manage Active Members
         </a>

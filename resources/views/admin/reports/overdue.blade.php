@@ -10,7 +10,7 @@
             <h2 class="h4 mb-1" style="font-weight: 800; color: #0f172a;">
                 <i class="bi bi-clock-history text-danger me-2"></i>Overdue Resources Report
             </h2>
-            <p class="text-secondary mb-0 small">Monitor overdue library items, track unpaid fine balances, and manage borrower notifications.</p>
+            <!-- <p class="text-secondary mb-0 small">Monitor overdue library items, track unpaid fine balances, and manage borrower notifications.</p> -->
         </div>
     </div>
 

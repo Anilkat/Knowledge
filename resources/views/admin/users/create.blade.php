@@ -5,85 +5,116 @@
 @section('extra-css')
 <style>
     .form-card {
-        background: var(--card-bg);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255,255,255,0.1);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 16px;
         padding: 32px;
         margin-bottom: 24px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
     }
 
     .form-section-title {
         font-size: 14px;
         font-weight: 700;
-        letter-spacing: 1px;
+        letter-spacing: 0.5px;
         text-transform: uppercase;
-        color: var(--primary);
+        color: var(--primary, #4f46e5);
         margin-bottom: 20px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(102, 126, 234, 0.3);
+        border-bottom: 1px solid #e2e8f0;
     }
 
     .glass-input {
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: #e0e0e0;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        color: #0f172a;
+        font-size: 0.95rem;
+        font-weight: 500;
         border-radius: 10px;
-        padding: 12px 16px;
-        transition: all 0.3s ease;
+        padding: 11px 16px;
+        transition: all 0.2s ease;
         width: 100%;
     }
 
     .glass-input:focus {
-        background: rgba(255,255,255,0.08);
-        border-color: var(--primary);
+        background: #ffffff;
+        border-color: var(--primary, #4f46e5);
         outline: none;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
-        color: #e0e0e0;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        color: #0f172a;
     }
 
-    .glass-input::placeholder { color: #5a5a7a; }
+    .glass-input::placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+    }
 
-    .glass-input option { background: #1a1f2e; color: #e0e0e0; }
+    .glass-input option {
+        background: #ffffff;
+        color: #0f172a;
+    }
 
     .form-label {
-        color: #a0a0c0;
+        color: #1e293b;
         font-size: 13px;
         font-weight: 600;
         margin-bottom: 8px;
         display: block;
     }
 
-    .form-label .required { color: #ef4444; margin-left: 3px; }
+    .form-label .required {
+        color: #ef4444;
+        margin-left: 3px;
+    }
 
     .role-card {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         padding: 16px;
-        border: 2px solid rgba(255,255,255,0.1);
+        border: 1.5px solid #e2e8f0;
         border-radius: 12px;
         cursor: pointer;
-        transition: all 0.3s ease;
-        background: rgba(255,255,255,0.02);
+        transition: all 0.2s ease;
+        background: #f8fafc;
     }
 
-    .role-card:hover { border-color: var(--primary); background: rgba(102, 126, 234, 0.08); }
-    .role-card.selected { border-color: var(--primary); background: rgba(102, 126, 234, 0.15); }
+    .role-card:hover {
+        border-color: #6366f1;
+        background: #f5f7ff;
+    }
+    .role-card.selected {
+        border-color: #4f46e5;
+        background: #eef2ff;
+        box-shadow: 0 0 0 1px #4f46e5;
+    }
 
     .role-card input[type=radio] { display: none; }
+
+    .role-card-title {
+        font-weight: 600;
+        color: #0f172a;
+        font-size: 14px;
+    }
+
+    .role-card-desc {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.4;
+    }
 
     .role-icon {
         width: 44px; height: 44px;
         border-radius: 12px;
         display: flex; align-items: center; justify-content: center;
         font-size: 20px;
+        flex-shrink: 0;
     }
 
-    .role-icon.student  { background: rgba(59,130,246,0.2); color: #3b82f6; }
-    .role-icon.faculty  { background: rgba(168,85,247,0.2); color: #a855f7; }
-    .role-icon.staff    { background: rgba(34,197,94,0.2);  color: #22c55e; }
-    .role-icon.admin    { background: rgba(239,68,68,0.2);  color: #ef4444; }
+    .role-icon.student  { background: rgba(59,130,246,0.15); color: #2563eb; }
+    .role-icon.faculty  { background: rgba(168,85,247,0.15); color: #9333ea; }
+    .role-icon.staff    { background: rgba(34,197,94,0.15);  color: #16a34a; }
+    .role-icon.admin    { background: rgba(239,68,68,0.15);  color: #dc2626; }
 
     .conditional-section { display: none; animation: fadeIn 0.3s ease; }
     .conditional-section.show { display: block; }
@@ -95,26 +126,27 @@
 
     .page-breadcrumb {
         display: flex; align-items: center; gap: 8px;
-        margin-bottom: 24px; color: #6a6a8a; font-size: 14px;
+        margin-bottom: 24px; color: #64748b; font-size: 14px;
     }
-    .page-breadcrumb a { color: var(--primary); text-decoration: none; }
+    .page-breadcrumb a { color: var(--primary, #4f46e5); text-decoration: none; font-weight: 500; }
     .page-breadcrumb a:hover { text-decoration: underline; }
 
     .btn-submit {
-        background: linear-gradient(135deg, var(--primary), #a78bfa);
+        background: linear-gradient(135deg, var(--primary, #4f46e5), #6366f1);
         border: none; color: white;
         padding: 14px 32px; border-radius: 10px;
         font-size: 15px; font-weight: 600;
         cursor: pointer; transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
     }
-    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35); }
 
     .password-strength {
-        height: 4px; border-radius: 2px;
-        background: rgba(255,255,255,0.1);
+        height: 5px; border-radius: 3px;
+        background: #e2e8f0;
         margin-top: 8px; overflow: hidden;
     }
-    .password-strength-bar { height: 100%; border-radius: 2px; transition: all 0.4s ease; width: 0; }
+    .password-strength-bar { height: 100%; border-radius: 3px; transition: all 0.4s ease; width: 0; }
 
     .strength-weak   { background: #ef4444; width: 33%; }
     .strength-medium { background: #eab308; width: 66%; }
@@ -142,17 +174,17 @@
                 <div class="form-section-title"><i class="bi bi-person me-2"></i>Personal Information</div>
                 
                 {{-- Profile Photo Upload Section --}}
-                <div class="d-flex align-items-center gap-4 mb-4 p-3 rounded-3" style="background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15);">
+                <div class="d-flex align-items-center gap-4 mb-4 p-3 rounded-3" style="background: #f8fafc; border: 1.5px dashed #cbd5e1;">
                     <div style="position: relative;">
-                        <div id="photoPreviewContainer" style="width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--primary);">
-                            <i class="bi bi-person-fill" id="photoDefaultIcon" style="font-size: 2.2rem; color: #6a6a8a;"></i>
+                        <div id="photoPreviewContainer" style="width: 80px; height: 80px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--primary, #4f46e5);">
+                            <i class="bi bi-person-fill" id="photoDefaultIcon" style="font-size: 2.2rem; color: #64748b;"></i>
                             <img id="photoPreviewImg" src="#" alt="Photo Preview" style="width: 100%; height: 100%; object-fit: cover; display: none;">
                         </div>
                     </div>
                     <div class="flex-grow-1">
                         <label class="form-label mb-1 fw-bold">User Profile Photo</label>
-                        <input type="file" name="photo" id="photoInput" class="glass-input @error('photo') border-danger @enderror" accept="image/*" style="font-size: 0.85rem; padding: 8px 12px;">
-                        <div class="text-secondary small mt-1" style="font-size: 0.78rem; color: #6a6a8a;">
+                        <input type="file" name="photo" id="photoInput" class="glass-input @error('photo') border-danger @enderror" accept="image/*" style="font-size: 0.85rem; padding: 8px 12px; background: #ffffff;">
+                        <div class="text-secondary small mt-1" style="font-size: 0.78rem; color: #64748b;">
                             Upload profile picture (JPG, PNG, WEBP, max 2MB).
                         </div>
                         @error('photo') <div class="text-danger mt-1" style="font-size:12px;">{{ $message }}</div> @enderror
@@ -175,13 +207,18 @@
                     <div class="col-md-6">
                         <label class="form-label">Phone Number</label>
                         <input type="text" name="phone" class="glass-input @error('phone') border-danger @enderror"
-                               placeholder="+1 (555) 000-0000" value="{{ old('phone') }}">
+                               placeholder="(980) 000-0000" value="{{ old('phone') }}">
                         @error('phone') <div class="text-danger mt-1" style="font-size:12px;">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Department</label>
-                        <input type="text" name="department" class="glass-input"
-                               placeholder="e.g. Computer Science" value="{{ old('department') }}">
+                        <label class="form-label">Department / Academic Program</label>
+                        <input type="text" name="department" list="adminProgramsList" class="glass-input"
+                               placeholder="Select or enter program / department" value="{{ old('department') }}">
+                        <datalist id="adminProgramsList">
+                            @foreach(\App\Models\Student::PROGRAMS as $prog)
+                                <option value="{{ $prog }}">
+                            @endforeach
+                        </datalist>
                     </div>
                 </div>
             </div>
@@ -201,8 +238,8 @@
                             <input type="radio" name="role" value="{{ $r }}" {{ old('role') === $r ? 'checked' : '' }}>
                             <div class="role-icon {{ $r }}"><i class="bi {{ $icons[$r] }}"></i></div>
                             <div>
-                                <div style="font-weight:600;color:#e0e0e0;">{{ $labels[$r] }}</div>
-                                <div style="font-size:12px;color:#6a6a8a;">{{ $descs[$r] }}</div>
+                                <div class="role-card-title">{{ $labels[$r] }}</div>
+                                <div class="role-card-desc">{{ $descs[$r] }}</div>
                             </div>
                         </label>
                     </div>
@@ -242,7 +279,7 @@
                                    class="glass-input @error('password') border-danger @enderror"
                                    placeholder="Min. 8 characters" required>
                             <button type="button" onclick="togglePwd('passwordInput', this)"
-                                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#6a6a8a;cursor:pointer;">
+                                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;">
                                 <i class="bi bi-eye"></i>
                             </button>
                         </div>
@@ -255,7 +292,7 @@
                             <input type="password" name="password_confirmation" id="passwordConfirm"
                                    class="glass-input" placeholder="Repeat password" required>
                             <button type="button" onclick="togglePwd('passwordConfirm', this)"
-                                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#6a6a8a;cursor:pointer;">
+                                    style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;">
                                 <i class="bi bi-eye"></i>
                             </button>
                         </div>
@@ -268,22 +305,22 @@
         <div class="col-lg-4">
             <div class="form-card" style="position:sticky;top:20px;">
                 <div class="form-section-title"><i class="bi bi-info-circle me-2"></i>Summary</div>
-                <div style="color:#8a8a9a; font-size:13px; line-height:1.7;">
-                    <p>Creating a new user will:</p>
-                    <ul style="padding-left:16px;">
+                <div style="color:#475569; font-size:13px; line-height:1.7;">
+                    <p class="mb-2">Creating a new user will:</p>
+                    <ul style="padding-left:18px; margin-bottom: 0;">
                         <li>Generate a unique Member ID</li>
-                        <li>Set account as <strong style="color:#22c55e;">Approved</strong></li>
+                        <li>Set account as <strong style="color:#16a34a;">Approved</strong></li>
                         <li>Grant role-based permissions</li>
                     </ul>
                 </div>
 
-                <hr style="border-color: rgba(255,255,255,0.08); margin: 20px 0;">
+                <hr style="border-color: #e2e8f0; margin: 20px 0;">
 
                 <div class="d-grid gap-2">
                     <button type="submit" class="btn-submit">
                         <i class="bi bi-person-plus me-2"></i>Create User
                     </button>
-                    <a href="{{ route('admin.users.index') }}" class="btn btn-secondary text-center" style="padding: 12px; border-radius: 10px;">
+                    <a href="{{ route('admin.users.index') }}" class="btn btn-outline-secondary text-center" style="padding: 12px; border-radius: 10px; font-weight: 500;">
                         <i class="bi bi-x-circle me-2"></i>Cancel
                     </a>
                 </div>
@@ -335,6 +372,8 @@
             input.type = 'password';
             icon.classList.replace('bi-eye-slash', 'bi-eye');
         }
+    }
+
     // Live Profile Photo Preview
     const photoInput = document.getElementById('photoInput');
     const photoPreviewImg = document.getElementById('photoPreviewImg');

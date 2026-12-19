@@ -18,18 +18,25 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\MemberVerificationController;
+use App\Http\Controllers\NotificationController;
 
 // Public Member QR Code Verification
 Route::get('/verify/member/{code}', [MemberVerificationController::class, 'verify'])->name('members.verify');
 
+
+
+
+
+
+
+
 // Storage fallback route for Windows when symlinks fail
 Route::get('/storage/{path}', function ($path) {
     $fullPath = storage_path('app/public/' . $path);
-    if (!file_exists($fullPath)) {
+    if (!file_exists($fullPath) || is_dir($fullPath)) {
         abort(404);
     }
-    return response(file_get_contents($fullPath))
-        ->header('Content-Type', \Illuminate\Support\Facades\File::mimeType($fullPath));
+    return response()->file($fullPath);
 })->where('path', '.*');
 
 // Auth Routes
@@ -58,6 +65,11 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/api/search/suggest', [GlobalSearchController::class, 'suggest'])->name('global.search.suggest');
         Route::get('/api/members/barcode-lookup', [MemberVerificationController::class, 'lookup'])->name('members.barcode-lookup');
 
+        // Notifications
+        Route::post('/notifications/clear', [NotificationController::class, 'clearAll'])->name('notifications.clear');
+        Route::post('/notifications/{id}/clear', [NotificationController::class, 'clearSingle'])->name('notifications.clear.single');
+        Route::delete('/notifications/{id}', [NotificationController::class, 'clearSingle'])->name('notifications.destroy');
+
     // Books
     Route::get('/books', [BookController::class, 'index'])->name('books.index');
     Route::get('/books/create', [BookController::class, 'create'])->name('books.create');
@@ -66,6 +78,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show');
     Route::get('/books/{book}/edit', [BookController::class, 'edit'])->name('books.edit');
     Route::put('/books/{book}', [BookController::class, 'update'])->name('books.update');
+    Route::delete('/books/{book}', [BookController::class, 'destroy'])->name('books.destroy');
     Route::post('/books/ocr-scan', [BookController::class, 'ocrScan'])->name('books.ocr');
     Route::post('/books/bulk-import', [BookController::class, 'bulkImport'])->name('books.bulk-import');
     Route::put('/books/copies/{copy}/status', [BookController::class, 'updateCopyStatus'])->name('books.copies.status');
@@ -75,15 +88,76 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/circulation/issue', [CirculationController::class, 'issueBook'])->name('circulation.issue');
     Route::post('/circulation/return', [CirculationController::class, 'returnBook'])->name('circulation.return');
     Route::post('/circulation/renew', [CirculationController::class, 'renewBook'])->name('circulation.renew');
+    Route::post('/circulation/renew-request', [CirculationController::class, 'requestRenewal'])->name('circulation.renew.request');
+    Route::post('/circulation/renew-approve', [CirculationController::class, 'approveRenewal'])->name('circulation.renew.approve');
+    Route::post('/circulation/renew-reject', [CirculationController::class, 'rejectRenewal'])->name('circulation.renew.reject');
     Route::post('/circulation/reserve', [CirculationController::class, 'reserveBook'])->name('circulation.reserve');
+    Route::post('/circulation/hold-reservation', [CirculationController::class, 'holdReservation'])->name('circulation.hold-reservation');
+    Route::post('/circulation/fulfill-reservation', [CirculationController::class, 'fulfillReservation'])->name('circulation.fulfill-reservation');
     Route::post('/circulation/cancel-reservation', [CirculationController::class, 'cancelReservation'])->name('circulation.cancel-reservation');
+    Route::post('/circulation/delete-reservation', [CirculationController::class, 'destroyReservation'])->name('circulation.delete-reservation');
+    Route::delete('/circulation/reservations/{id}', [CirculationController::class, 'destroyReservation'])->name('circulation.reservations.destroy');
     Route::post('/circulation/predict', [CirculationController::class, 'predictLateReturn'])->name('circulation.predict');
 
-    // Research Papers
-    Route::get('/research', [ResearchController::class, 'index'])->name('research.index');
-    Route::get('/research/create', [ResearchController::class, 'create'])->name('research.create');
+    // Global Profile Redirect (User Sidebar Shortcut)
+    Route::get('/profile', function () {
+        $user = auth()->user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+        if ($user->hasRole('student') || $user->student) {
+            return redirect()->route('student.profile');
+        } elseif ($user->hasRole('librarian')) {
+            return redirect()->route('librarian.profile');
+        } else {
+            return redirect()->route('staff.profile');
+        }
+    })->name('profile.edit');
+
+    // Librarian Profile
+    Route::get('/librarian/profile', [\App\Http\Controllers\LibrarianProfileController::class, 'index'])->name('librarian.profile');
+    Route::post('/librarian/profile', [\App\Http\Controllers\LibrarianProfileController::class, 'update'])->name('librarian.profile.update');
+    Route::post('/librarian/profile/password', [\App\Http\Controllers\LibrarianProfileController::class, 'updatePassword'])->name('librarian.profile.password');
+
+    // Project Repository (Primary URL: /project)
+    Route::get('/project', [ResearchController::class, 'index'])->name('project.index');
+    Route::get('/project/create', [ResearchController::class, 'create'])->name('project.create');
+    Route::post('/project', [ResearchController::class, 'store'])->name('project.store');
+    Route::get('/project/{researchPaper}', [ResearchController::class, 'show'])->name('project.show');
+    Route::get('/project/{researchPaper}/edit', [ResearchController::class, 'edit'])->name('project.edit');
+    Route::put('/project/{researchPaper}', [ResearchController::class, 'update'])->name('project.update');
+    Route::delete('/project/{researchPaper}', [ResearchController::class, 'destroy'])->name('project.destroy');
+    Route::get('/project/{researchPaper}/download', [ResearchController::class, 'download'])->name('project.download');
+
+    // /projects (plural) redirect to /project
+    Route::get('/projects', function (\Illuminate\Http\Request $request) {
+        return redirect()->route('project.index', $request->query());
+    })->name('projects.index');
+    Route::get('/projects/create', function () {
+        return redirect()->route('project.create');
+    })->name('projects.create');
+    Route::post('/projects', [ResearchController::class, 'store'])->name('projects.store');
+    Route::get('/projects/{researchPaper}', function ($researchPaper) {
+        return redirect()->route('project.show', $researchPaper);
+    })->name('projects.show');
+    Route::get('/projects/{researchPaper}/edit', function ($researchPaper) {
+        return redirect()->route('project.edit', $researchPaper);
+    })->name('projects.edit');
+    Route::put('/projects/{researchPaper}', [ResearchController::class, 'update'])->name('projects.update');
+    Route::delete('/projects/{researchPaper}', [ResearchController::class, 'destroy'])->name('projects.destroy');
+    Route::get('/projects/{researchPaper}/download', [ResearchController::class, 'download'])->name('projects.download');
+
+    // Legacy /research routes redirect to /project
+    Route::get('/research', function (\Illuminate\Http\Request $request) {
+        return redirect()->route('project.index', $request->query());
+    })->name('research.index');
+    Route::get('/research/create', function () {
+        return redirect()->route('project.create');
+    })->name('research.create');
     Route::post('/research', [ResearchController::class, 'store'])->name('research.store');
-    Route::get('/research/{researchPaper}', [ResearchController::class, 'show'])->name('research.show');
+    Route::get('/research/{researchPaper}', function ($researchPaper) {
+        return redirect()->route('project.show', $researchPaper);
+    })->name('research.show');
     Route::get('/research/{researchPaper}/download', [ResearchController::class, 'download'])->name('research.download');
 
     // Chatbot

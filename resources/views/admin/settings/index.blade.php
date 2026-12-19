@@ -299,13 +299,13 @@
             </div>
             <div>
                 <h2>System Settings & Preferences</h2>
-                <p>Configure core library information, loan policies, fines, notifications, and backups.</p>
+        <!-- <p>Configure core library information, loan policies, fines, notifications, and backups.</p> -->
             </div>
         </div>
 
-        <div class="system-status-badge">
+        <!-- <div class="system-status-badge">
             <i class="bi bi-shield-check"></i> System Operational
-        </div>
+        </div> -->
     </div>
 
     {{-- Tabs Navigation --}}
@@ -436,8 +436,8 @@
                         <div class="col-md-6">
                             <div class="form-group-wrap">
                                 <label class="custom-form-label">Maximum Renewal Count</label>
-                                <input type="number" name="max_renewal_count" class="custom-input" min="0" value="{{ old('max_renewal_count', $loanSettings->get('max_renewal_count')?->castValue() ?? 2) }}">
-                                <span class="input-help-text">How many times a patron can renew a borrowed book.</span>
+                                <input type="number" name="max_renewal_count" class="custom-input" min="0" value="{{ old('max_renewal_count', $loanSettings->get('max_renewal_count')?->castValue() ?? 1) }}">
+                                <span class="input-help-text">How many times a patron can renew a borrowed book (maximum 1 renewal).</span>
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -521,7 +521,7 @@
                             <div class="form-switch-title"><i class="bi bi-envelope me-1"></i> Email Notifications</div>
                             <div class="form-switch-sub">Send automated email alerts for due date reminders, checkout receipts, and fine notices.</div>
                         </div>
-                        <input type="checkbox" name="enable_email_notifications" class="form-check-input" id="emailCheck" checked>
+                        <input type="checkbox" name="enable_email_notifications" value="1" class="form-check-input" id="emailCheck" {{ ($notificationSettings->get('enable_email_notifications')?->castValue() ?? true) ? 'checked' : '' }}>
                     </div>
 
                     <div class="form-switch-card mb-4">
@@ -529,7 +529,7 @@
                             <div class="form-switch-title"><i class="bi bi-chat-text me-1"></i> SMS Gateway Alerts</div>
                             <div class="form-switch-sub">Dispatch instant SMS text messages to patron mobile numbers.</div>
                         </div>
-                        <input type="checkbox" name="enable_sms_notifications" class="form-check-input" id="smsCheck">
+                        <input type="checkbox" name="enable_sms_notifications" value="1" class="form-check-input" id="smsCheck" {{ ($notificationSettings->get('enable_sms_notifications')?->castValue() ?? false) ? 'checked' : '' }}>
                     </div>
 
                     <h5 class="fw-bold mb-3" style="color:var(--text-primary);font-size:1rem;">SMTP Server Configuration</h5>
@@ -590,7 +590,7 @@
                             <div class="form-switch-title"><i class="bi bi-globe me-1"></i> Open Library ISBN Metadata Auto-Fill</div>
                             <div class="form-switch-sub">Automatically fetch book covers, authors, and publisher descriptions when scanning an ISBN.</div>
                         </div>
-                        <input type="checkbox" name="isbn_api_enabled" class="form-check-input" id="isbnCheck" checked>
+                        <input type="checkbox" name="isbn_api_enabled" value="1" class="form-check-input" id="isbnCheck" {{ ($integrationSettings->get('isbn_api_enabled')?->castValue() ?? true) ? 'checked' : '' }}>
                     </div>
 
                     <button type="submit" class="btn-save-primary" style="background:linear-gradient(135deg, #a855f7, #7e22ce);">
@@ -639,6 +639,13 @@
                             <a href="{{ route('admin.settings.backup.download', $backup) }}" class="btn btn-sm" style="background:rgba(99,102,241,0.15);color:var(--primary-light);border-radius:6px;padding:6px 12px;font-weight:600;" title="Download Backup Archive">
                                 <i class="bi bi-download me-1"></i> Download
                             </a>
+                            <form action="{{ route('admin.settings.backup.delete', $backup) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this backup archive?');" style="display:inline;">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:6px;padding:6px 10px;" title="Delete Backup Archive">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 @empty

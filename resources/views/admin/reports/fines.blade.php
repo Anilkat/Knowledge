@@ -433,7 +433,6 @@
             </div>
             <div>
                 <h2>Library Fine Collections & Dues</h2>
-                <p>Track penalty fees, collected revenue, outstanding balances, and waived fines.</p>
             </div>
         </div>
 

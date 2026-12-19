@@ -5,7 +5,7 @@ namespace App\Livewire\Student;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use App\Models\Assignment;
-use App\Models\AssignmentSubmission;
+use App\Models\AssignmentSubmission as SubmissionRecord;
 use Illuminate\Support\Facades\Auth;
 
 class AssignmentSubmission extends Component
@@ -20,7 +20,7 @@ class AssignmentSubmission extends Component
     public function mount(Assignment $assignment)
     {
         $this->assignment = $assignment;
-        $this->existingSubmission = AssignmentSubmission::where('assignment_id', $assignment->id)
+        $this->existingSubmission = SubmissionRecord::where('assignment_id', $assignment->id)
                                     ->where('student_id', Auth::id())
                                     ->first();
                                     
@@ -55,7 +55,7 @@ class AssignmentSubmission extends Component
             ]);
             session()->flash('message', 'Assignment updated successfully.');
         } else {
-            $this->existingSubmission = AssignmentSubmission::create([
+            $this->existingSubmission = SubmissionRecord::create([
                 'assignment_id' => $this->assignment->id,
                 'student_id' => Auth::id(),
                 'submission_text' => $this->submissionText,

@@ -16,7 +16,7 @@
                 <i class="bi bi-cloud-arrow-up text-primary me-2"></i> Submit Assignment
             </h5>
 
-            @if($existingSubmission && clone \Carbon\Carbon::parse($assignment->due_date)->isPast() && !$assignment->allow_late_submission && $existingSubmission->status != 'pending')
+            @if($existingSubmission && $assignment->due_date && \Carbon\Carbon::parse($assignment->due_date)->isPast() && !$assignment->allow_late_submission && $existingSubmission->status != 'pending')
                 <div class="alert alert-warning" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.2); color: #fbbf24;">
                     <i class="bi bi-lock-fill"></i> This assignment is closed for further submissions.
                 </div>
@@ -49,7 +49,7 @@
                         @endif
                     </div>
                     <button type="submit" class="btn-primary-glow" wire:loading.attr="disabled" 
-                        @if($existingSubmission && clone \Carbon\Carbon::parse($assignment->due_date)->isPast() && !$assignment->allow_late_submission && $existingSubmission->status != 'pending') disabled @endif>
+                        @if($existingSubmission && $assignment->due_date && \Carbon\Carbon::parse($assignment->due_date)->isPast() && !$assignment->allow_late_submission && $existingSubmission->status != 'pending') disabled @endif>
                         <i class="bi bi-send-check"></i> {{ $existingSubmission ? 'Update Submission' : 'Submit Assignment' }}
                     </button>
                 </div>

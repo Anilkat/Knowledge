@@ -129,7 +129,7 @@
                     <div class="row g-2 text-start my-3">
                         <div class="col-sm-6">
                             <div class="p-3 rounded-3" style="background: rgba(241, 245, 249, 0.6); border: 1px solid rgba(226, 232, 240, 0.8);">
-                                <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">Department</small>
+                                <small class="text-muted text-uppercase fw-bold d-block" style="font-size: 0.7rem;">{{ $user->student ? 'Academic Program' : 'Department' }}</small>
                                 <span class="fw-semibold text-dark small">{{ $deptName }}</span>
                             </div>
                         </div>

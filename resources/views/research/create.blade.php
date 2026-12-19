@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Publish Research Manuscript')
+@section('title', 'Upload Project Report')
 
 @section('content')
 <style>
@@ -9,12 +9,42 @@
         border-radius: 20px;
         box-shadow: 0 4px 16px rgba(0,0,0,0.03);
     }
+
+    /* Subtle blurred / muted placeholder styling */
+    .form-control::placeholder,
+    input::placeholder,
+    textarea::placeholder {
+        color: #94a3b8 !important;
+        opacity: 0.55 !important;
+        font-weight: 400 !important;
+        /* Soft, slightly unfocused / blur effect */
+        text-shadow: 0 0 1px rgba(148, 163, 184, 0.4);
+        transition: opacity 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .form-control:focus::placeholder,
+    input:focus::placeholder,
+    textarea:focus::placeholder {
+        opacity: 0.3 !important;
+        text-shadow: 0 0 2px rgba(148, 163, 184, 0.6);
+    }
+
+    .form-control, .form-select {
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        background-color: #ffffff !important;
+        border-color: #6366f1 !important;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+        outline: none;
+    }
 </style>
 
 <div class="row mb-3 animate-in">
     <div class="col-12">
-        <a href="{{ route('research.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-2">
-            <i class="bi bi-arrow-left"></i> Back to Research Repository
+        <a href="{{ route('project.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Back to Project Repository
         </a>
     </div>
 </div>
@@ -23,13 +53,13 @@
     <div class="col-lg-9">
         <div class="submission-card p-4">
             <div class="d-flex align-items-center gap-2 mb-3">
-                <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1" style="font-size: 0.75rem;">
-                    <i class="bi bi-cloud-arrow-up-fill me-1"></i>Manuscript Submission
-                </span>
+                <!-- <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1" style="font-size: 0.75rem;">
+                    <i class="bi bi-cloud-arrow-up-fill me-1"></i>Project Submission
+                </span> -->
             </div>
             
-            <h4 class="fw-bold text-dark mb-1">Publish Research Manuscript</h4>
-            <p class="text-secondary small mb-4">Deposit theses, dissertations, and peer-reviewed faculty papers into the institutional academic repository.</p>
+            <h4 class="fw-bold text-dark mb-1">Upload Project Report &amp; Research</h4>
+            <!-- <p class="text-secondary small mb-4">Deposit student capstone projects, final year project reports, theses, dissertations, and research papers into the repository.</p> -->
 
             @if ($errors->any())
                 <div class="alert alert-danger border-0 rounded-3 mb-4" style="background: rgba(239, 68, 68, 0.1); color: #dc2626;">
@@ -42,74 +72,91 @@
                 </div>
             @endif
 
-            <form action="{{ route('research.store') }}" method="POST" enctype="multipart/form-data" class="row g-3">
+            <form action="{{ route('project.store') }}" method="POST" enctype="multipart/form-data" class="row g-3">
                 @csrf
 
                 <!-- Title -->
                 <div class="col-12">
-                    <label for="title" class="form-label small fw-bold text-dark">Research / Project Title <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="title" name="title" value="{{ old('title') }}" placeholder="e.g. Attention Is All You Need: Transformer Architecture" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                    <label for="title" class="form-label small fw-bold text-dark">Project / Research Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="title" name="title" value="{{ old('title') }}" placeholder="e.g. Smart Library Management System Using Artificial Intelligence" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
                 </div>
 
                 <!-- Authors -->
                 <div class="col-12">
-                    <label for="authors" class="form-label small fw-bold text-dark">Author(s) <span class="text-danger">*</span> (Comma-separated)</label>
-                    <input type="text" class="form-control" id="authors" name="authors" value="{{ old('authors') }}" placeholder="e.g. Anil Yadav, Hari Prasad, Dr. Sharma" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                    <label for="authors" class="form-label small fw-bold text-dark">Project Author(s) / Team Member(s) <span class="text-danger">*</span> (Comma-separated)</label>
+                    <input type="text" class="form-control" id="authors" name="authors" value="{{ old('authors') }}" placeholder="e.g. Anil Kathariya, Rajesh Sharma, Hari Prasad" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
                 </div>
 
-                <!-- Department & Type -->
+                <!-- Department & Program -->
                 <div class="col-md-6">
                     <label for="department" class="form-label small fw-bold text-dark">Faculty / Academic Department <span class="text-danger">*</span></label>
                     <select class="form-select" id="department" name="department" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
                         <option value="">-- Select Department --</option>
-                        <option value="Computer Science & Engineering" {{ old('department') == 'Computer Science & Engineering' ? 'selected' : '' }}>Computer Science & Engineering</option>
-                        <option value="Information Technology" {{ old('department') == 'Information Technology' ? 'selected' : '' }}>Information Technology</option>
-                        <option value="Electronics Engineering" {{ old('department') == 'Electronics Engineering' ? 'selected' : '' }}>Electronics Engineering</option>
-                        <option value="Civil Engineering" {{ old('department') == 'Civil Engineering' ? 'selected' : '' }}>Civil Engineering</option>
-                        <option value="Mechanical Engineering" {{ old('department') == 'Mechanical Engineering' ? 'selected' : '' }}>Mechanical Engineering</option>
-                        <option value="Mathematics & Physics" {{ old('department') == 'Mathematics & Physics' ? 'selected' : '' }}>Mathematics & Physics</option>
-                        <option value="General Studies" {{ old('department') == 'General Studies' ? 'selected' : '' }}>General Studies</option>
-                    </select>
-                </div>
-                
-                <div class="col-md-6">
-                    <label for="paper_type" class="form-label small fw-bold text-dark">Document Classification <span class="text-danger">*</span></label>
-                    <select class="form-select" id="paper_type" name="paper_type" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
-                        <option value="">-- Choose Type --</option>
-                        <option value="thesis" {{ old('paper_type') == 'thesis' ? 'selected' : '' }}>Thesis</option>
-                        <option value="dissertation" {{ old('paper_type') == 'dissertation' ? 'selected' : '' }}>Dissertation</option>
-                        <option value="journal" {{ old('paper_type') == 'journal' ? 'selected' : '' }}>Journal Paper</option>
-                        <option value="conference" {{ old('paper_type') == 'conference' ? 'selected' : '' }}>Conference Paper</option>
-                        <option value="report" {{ old('paper_type') == 'report' ? 'selected' : '' }}>Technical Project Report</option>
+                        @php
+                            $deptList = isset($departments) ? $departments : \App\Models\Department::with('programs')->orderBy('name')->get();
+                        @endphp
+                        @foreach($deptList as $dept)
+                            @php $dName = is_string($dept) ? $dept : $dept->name; @endphp
+                            <option value="{{ $dName }}" {{ old('department') == $dName ? 'selected' : '' }}>{{ $dName }}</option>
+                        @endforeach
                     </select>
                 </div>
 
-                <!-- DOI and Publication Year -->
                 <div class="col-md-6">
-                    <label for="doi" class="form-label small fw-bold text-dark">DOI (Digital Object Identifier - Optional)</label>
-                    <input type="text" class="form-control" id="doi" name="doi" value="{{ old('doi') }}" placeholder="e.g. 10.48550/arXiv.1706.03762" style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                    <label for="program" class="form-label small fw-bold text-dark">
+                        <i class="bi bi-mortarboard-fill text-primary me-1"></i>Related Academic Program <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" list="programSuggestions" class="form-control" id="program" name="program" value="{{ old('program') }}" placeholder="e.g. BSc in Computer Science, BCA, B.E. Civil" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                    <datalist id="programSuggestions">
+                        @php
+                            $progList = isset($programs) ? $programs : \App\Models\Program::orderBy('name')->get();
+                        @endphp
+                        @foreach($progList as $prog)
+                            @php $pName = is_string($prog) ? $prog : $prog->name; @endphp
+                            <option value="{{ $pName }}">{{ $pName }}</option>
+                        @endforeach
+                    </datalist>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.73rem;">
+                        <i class="bi bi-info-circle me-1"></i>Select from the list or type the degree/study program this project belongs to.
+                    </small>
                 </div>
                 
+                <!-- Classification & Year -->
                 <div class="col-md-6">
-                    <label for="publication_year" class="form-label small fw-bold text-dark">Publication Year <span class="text-danger">*</span></label>
+                    <label for="paper_type" class="form-label small fw-bold text-dark">Project Type / Classification <span class="text-danger">*</span></label>
+                    <select class="form-select" id="paper_type" name="paper_type" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                        <option value="project" {{ old('paper_type', 'project') == 'project' ? 'selected' : '' }}>Project Report / Capstone</option>
+                        <option value="thesis" {{ old('paper_type') == 'thesis' ? 'selected' : '' }}>Academic Thesis</option>
+                        <option value="journal" {{ old('paper_type') == 'seminar' ? 'selected' : '' }}>Seminar Report</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="publication_year" class="form-label small fw-bold text-dark">Year of Submission / Completion <span class="text-danger">*</span></label>
                     <input type="number" class="form-control" id="publication_year" name="publication_year" value="{{ old('publication_year', date('Y')) }}" required style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                </div>
+
+                <!-- DOI -->
+                <div class="col-12">
+                    <label for="doi" class="form-label small fw-bold text-dark">Project Reference Code / DOI (Optional)</label>
+                    <input type="text" class="form-control" id="doi" name="doi" value="{{ old('doi') }}" placeholder="e.g. PRJ-2026-CSE-001 or 10.48550/arXiv..." style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
                 </div>
 
                 <!-- Keywords -->
                 <div class="col-12">
                     <label for="keywords" class="form-label small fw-bold text-dark">Keywords (Comma-separated for Semantic AI indexing)</label>
-                    <input type="text" class="form-control" id="keywords" name="keywords" value="{{ old('keywords') }}" placeholder="e.g. transformers, deep learning, attention mechanism, NLP" style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
+                    <input type="text" class="form-control" id="keywords" name="keywords" value="{{ old('keywords') }}" placeholder="e.g. web application, machine learning, laravel, automation" style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">
                 </div>
 
                 <!-- Abstract -->
                 <div class="col-12">
-                    <label for="abstract" class="form-label small fw-bold text-dark">Abstract &amp; Summary</label>
-                    <textarea class="form-control" id="abstract" name="abstract" rows="4" placeholder="Paste the comprehensive abstract or executive summary..." style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">{{ old('abstract') }}</textarea>
+                    <label for="abstract" class="form-label small fw-bold text-dark">Project Abstract &amp; Executive Summary</label>
+                    <textarea class="form-control" id="abstract" name="abstract" rows="4" placeholder="Paste the comprehensive project description or executive summary..." style="border-radius: 12px; background: #f8fafc; border-color: #cbd5e1;">{{ old('abstract') }}</textarea>
                 </div>
 
                 <!-- PDF File Upload -->
                 <div class="col-12">
-                    <label for="pdf_file" class="form-label small fw-bold text-dark">Full Manuscript PDF Attachment</label>
+                    <label for="pdf_file" class="form-label small fw-bold text-dark">Full Project PDF Report Attachment</label>
                     <div class="p-3 rounded-3" style="background: rgba(99, 102, 241, 0.04); border: 2px dashed rgba(99, 102, 241, 0.3);">
                         <input class="form-control" type="file" id="pdf_file" name="pdf_file" accept=".pdf">
                         <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">
@@ -119,13 +166,58 @@
                 </div>
 
                 <div class="col-12 mt-4 d-flex justify-content-end gap-2">
-                    <a href="{{ route('research.index') }}" class="btn btn-light border px-4 rounded-pill">Cancel</a>
+                    <a href="{{ route('project.index') }}" class="btn btn-light border px-4 rounded-pill">Cancel</a>
                     <button type="submit" class="btn btn-primary-glow px-4 rounded-pill">
-                        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Publish Manuscript
+                        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload &amp; Publish Project
                     </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const deptMap = {
+            @foreach($deptList as $d)
+                @if(is_object($d) && isset($d->name))
+                    "{{ addslashes($d->name) }}": [
+                        @if(isset($d->programs))
+                            @foreach($d->programs as $p)
+                                "{{ addslashes($p->name) }}",
+                            @endforeach
+                        @endif
+                    ],
+                @endif
+            @endforeach
+        };
+
+        const allPrograms = [
+            @foreach($progList as $p)
+                "{{ addslashes(is_string($p) ? $p : $p->name) }}",
+            @endforeach
+        ];
+
+        const deptSelect = document.getElementById('department');
+        const datalist = document.getElementById('programSuggestions');
+        const programInput = document.getElementById('program');
+
+        if (deptSelect && datalist) {
+            deptSelect.addEventListener('change', function() {
+                const selectedDept = this.value;
+                datalist.innerHTML = '';
+                
+                const list = (selectedDept && deptMap[selectedDept] && deptMap[selectedDept].length > 0)
+                    ? deptMap[selectedDept]
+                    : allPrograms;
+
+                list.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    datalist.appendChild(opt);
+                });
+            });
+        }
+    });
+</script>
 @endsection

@@ -17,9 +17,9 @@
     @livewireStyles
     <style>
         :root {
-            --primary: #6366f1;
-            --primary-light: #818cf8;
-            --primary-dark: #4f46e5;
+            --primary: #4f46e5;
+            --primary-light: #6366f1;
+            --primary-dark: #4338ca;
             --accent: #06d6a0;
             --accent-glow: rgba(6, 214, 160, 0.3);
             --danger: #ef4444;
@@ -27,46 +27,47 @@
             --success: #10b981;
             --info: #3b82f6;
 
-            --bg-body: #0f0f1a;
-            --bg-sidebar: #12121f;
-            --bg-card: rgba(25, 25, 40, 0.75);
-            --bg-card-hover: rgba(35, 35, 55, 0.85);
-            --bg-glass: rgba(255, 255, 255, 0.04);
-            --bg-input: rgba(255, 255, 255, 0.06);
-            --border-subtle: rgba(255, 255, 255, 0.08);
-            --border-glow: rgba(99, 102, 241, 0.4);
+            --bg-body: #f0f2f5;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --bg-glass: rgba(255, 255, 255, 0.85);
+            --bg-input: #f8fafc;
+            --border-subtle: #e2e8f0;
+            --border-glow: rgba(99, 102, 241, 0.35);
 
             /* Aliases kept for compatibility with views migrated from layouts.admin */
             --glass: var(--bg-glass);
             --card-bg: var(--bg-card);
 
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
 
             --sidebar-width: 260px;
-            --radius: 16px;
-            --radius-sm: 10px;
-            --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
-            --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+            --radius: 18px;
+            --radius-sm: 12px;
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.03);
+            --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.12);
         }
 
         [data-theme="light"] {
             --bg-body: #f0f2f5;
             --bg-sidebar: #ffffff;
-            --bg-card: rgba(255, 255, 255, 0.9);
-            --bg-card-hover: rgba(245, 245, 255, 1);
-            --bg-glass: rgba(255, 255, 255, 0.7);
-            --bg-input: rgba(0, 0, 0, 0.04);
-            --border-subtle: rgba(0, 0, 0, 0.08);
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --bg-glass: rgba(255, 255, 255, 0.85);
+            --bg-input: #f8fafc;
+            --border-subtle: #e2e8f0;
+            --border-glow: rgba(99, 102, 241, 0.35);
 
-            /* Aliases kept for compatibility with views migrated from layouts.admin */
             --glass: var(--bg-glass);
             --card-bg: var(--bg-card);
             --text-primary: #1e293b;
             --text-secondary: #475569;
             --text-muted: #94a3b8;
-            --shadow-card: 0 4px 16px rgba(0,0,0,0.08);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.03);
+            --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.12);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -158,15 +159,15 @@
             margin-bottom: 2px;
         }
 
-        .nav-link:hover, .nav-link.active {
-            background: var(--bg-glass);
-            color: var(--text-primary);
+        .nav-link:hover {
+            background: rgba(79, 70, 229, 0.05);
+            color: var(--primary);
         }
 
         .nav-link.active {
-            background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(6,214,160,0.08));
-            color: var(--primary-light);
-            box-shadow: var(--shadow-glow);
+            background: rgba(79, 70, 229, 0.1);
+            color: var(--primary);
+            font-weight: 600;
         }
 
         .nav-link i { font-size: 1.1rem; width: 22px; text-align: center; }
@@ -186,16 +187,17 @@
             gap: 10px;
             padding: 8px 14px 8px 40px;
             border-radius: var(--radius-sm);
-            color: var(--text-muted);
+            color: var(--text-secondary);
             text-decoration: none;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 500;
             transition: all 0.2s ease;
         }
-        .nav-submenu-link:hover { color: var(--text-primary); background: var(--bg-glass); }
+        .nav-submenu-link:hover { color: var(--primary); background: rgba(79, 70, 229, 0.05); }
         .nav-submenu-link.active {
-            color: var(--primary-light);
-            background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(6,214,160,0.06));
+            color: var(--primary);
+            background: rgba(79, 70, 229, 0.08);
+            font-weight: 600;
         }
         .nav-submenu-link i { font-size: 0.9rem; width: 18px; text-align: center; }
 
@@ -251,83 +253,114 @@
         .page-content { padding: 28px 32px; }
 
         /* Cards */
-        .glass-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius);
-            backdrop-filter: blur(16px);
-            box-shadow: var(--shadow-card);
-            transition: all 0.3s ease;
-        }
-
-        .glass-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); }
-        .glass-card .card-body { padding: 24px; }
-
-        /* Content card (migrated admin views) */
+        .card,
+        .glass-card,
         .content-card {
             background: var(--bg-card);
-            backdrop-filter: blur(16px);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius);
-            padding: 24px;
-            margin-bottom: 20px;
             box-shadow: var(--shadow-card);
-            transition: all 0.3s ease;
-        }
-        .content-card:hover {
-            border-color: var(--border-glow);
-            box-shadow: var(--shadow-glow);
+            transition: all 0.25s ease;
         }
 
-        /* DataTable wrapper (migrated admin views) */
+        .glass-card:hover,
+        .content-card:hover {
+            box-shadow: 0 10px 24px -4px rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.25);
+            transform: translateY(-2px);
+        }
+        .glass-card .card-body,
+        .content-card { padding: 24px; margin-bottom: 20px; }
+
+        /* Generic & DataTables Styling */
         .datatable-wrapper {
-            background: var(--bg-glass);
-            backdrop-filter: blur(10px);
+            background: #ffffff;
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-sm);
             overflow: hidden;
+            box-shadow: var(--shadow-card);
         }
-        .datatable-wrapper table { color: var(--text-primary); margin-bottom: 0; }
-        .datatable-wrapper thead th {
-            background: rgba(99, 102, 241, 0.15);
+        .datatable-wrapper table,
+        .table {
+            color: var(--text-primary);
+            margin-bottom: 0;
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--text-primary);
+            --bs-table-hover-bg: rgba(99, 102, 241, 0.04);
+            --bs-table-border-color: #f1f5f9;
+        }
+        .datatable-wrapper thead th,
+        .table thead th {
+            background: rgba(99, 102, 241, 0.05);
             border-bottom: 1px solid var(--border-subtle);
-            padding: 14px 16px;
-            font-weight: 600;
-            font-size: 0.75rem;
+            padding: 13px 18px;
+            font-weight: 700;
+            font-size: 0.76rem;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: var(--text-muted);
+            color: var(--text-secondary);
         }
-        .datatable-wrapper tbody td {
-            padding: 14px 16px;
-            border-bottom: 1px solid var(--border-subtle);
+        .datatable-wrapper tbody td,
+        .table tbody td {
+            padding: 13px 18px;
+            border-bottom: 1px solid #f1f5f9;
             vertical-align: middle;
+            font-size: 0.88rem;
+            color: var(--text-primary);
         }
-        .datatable-wrapper tbody tr:last-child td { border-bottom: none; }
-        .datatable-wrapper tbody tr:hover { background: rgba(99, 102, 241, 0.08); }
+        .datatable-wrapper tbody tr:last-child td,
+        .table tbody tr:last-child td { border-bottom: none; }
+        .datatable-wrapper tbody tr:hover,
+        .table tbody tr:hover { background: rgba(99, 102, 241, 0.04); }
 
-        /* Centered stat card (migrated admin views).
-           The dashboard uses .glass-card.stat-card with a side icon; this standalone
-           layout applies only when .stat-card is used without .glass-card. */
+        /* Modals & Dropdowns */
+        .modal-content {
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+            color: var(--text-primary);
+        }
+        .modal-header, .modal-footer {
+            border-color: var(--border-subtle);
+        }
+        .dropdown-menu {
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.07);
+        }
+        .dropdown-item {
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            padding: 8px 16px;
+        }
+        .dropdown-item:hover {
+            background: rgba(79, 70, 229, 0.07);
+            color: var(--primary);
+        }
+
+        /* Centered stat card */
         .stat-card:not(.glass-card) {
-            background: var(--bg-glass);
-            backdrop-filter: blur(10px);
+            background: #ffffff;
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-sm);
             padding: 20px;
             text-align: center;
+            box-shadow: var(--shadow-card);
             transition: all 0.3s ease;
         }
         .stat-card:not(.glass-card):hover {
             transform: translateY(-3px);
-            border-color: var(--border-glow);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 10px 24px -4px rgba(99, 102, 241, 0.1);
         }
 
-        /* Bootstrap-style status badges (migrated admin views) */
-        .badge-success { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-        .badge-warning { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-        .badge-danger  { background: rgba(239, 68, 68, 0.18); color: #f87171; }
-        .badge-info    { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+        /* Status badges */
+        .badge-success { background: rgba(16, 185, 129, 0.12); color: #059669; font-weight: 600; }
+        .badge-warning { background: rgba(245, 158, 11, 0.12); color: #d97706; font-weight: 600; }
+        .badge-danger  { background: rgba(239, 68, 68, 0.12); color: #dc2626; font-weight: 600; }
+        .badge-info    { background: rgba(79, 70, 229, 0.12); color: #4f46e5; font-weight: 600; }
 
         /* Stats Cards */
         .stat-card {
@@ -408,6 +441,9 @@
         .badge-overdue { background: rgba(239,68,68,0.15); color: #f87171; }
         .badge-returned { background: rgba(148,163,184,0.15); color: #94a3b8; }
         .badge-pending { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .badge-reserved, .badge-hold { background: rgba(99,102,241,0.18); color: #818cf8; border: 1px solid rgba(99,102,241,0.3); }
+        .badge-fulfilled, .badge-completed { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+        .badge-cancelled { background: rgba(148,163,184,0.15); color: #94a3b8; }
 
         /* Buttons */
         .btn-primary-glow {
@@ -711,13 +747,13 @@
                 <li><a href="{{ route('admin.location.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.location.*') ? 'active' : '' }}"><i class="bi bi-geo-alt"></i> Storage Locations</a></li>
             </ul>
 
-            <a href="{{ route('research.index') }}" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
+            <a href="{{ route('project.index') }}" class="nav-link nav-toggle {{ request()->routeIs('project.*', 'research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
                 <i class="bi bi-file-earmark-text"></i> Project Reports
-                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('project.*', 'research.*') ? 'rotated' : '' }}"></i>
             </a>
-            <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="research-menu">
-                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Project Reports</a></li>
-                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
+            <ul class="nav-submenu {{ request()->routeIs('project.*', 'research.*') ? 'show' : '' }}" id="research-menu">
+                <li><a href="{{ route('project.index') }}" class="nav-submenu-link {{ request()->routeIs('project.index', 'project.show', 'research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Project Reports</a></li>
+                <li><a href="{{ route('project.create') }}" class="nav-submenu-link {{ request()->routeIs('project.create', 'research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
             </ul>
 
             <a href="{{ route('admin.reports.issues') }}" class="nav-link nav-toggle {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#reports-menu">
@@ -733,9 +769,6 @@
                 <li><a href="{{ route('admin.reports.fines') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.fines') ? 'active' : '' }}"><i class="bi bi-cash-coin"></i> Fines</a></li>
             </ul>
 
-            <a href="{{ route('admin.transactions.index') }}" class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
-                <i class="bi bi-receipt"></i> Transactions
-            </a>
             <a href="{{ route('admin.settings.index') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                 <i class="bi bi-gear"></i> Settings
             </a>
@@ -763,19 +796,19 @@
                 <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('circulation.*') ? 'rotated' : '' }}"></i>
             </a>
             <ul class="nav-submenu {{ request()->routeIs('circulation.*') ? 'show' : '' }}" id="librarian-circulation-menu">
-                <li><a href="{{ route('circulation.index') }}" class="nav-submenu-link {{ request()->routeIs('circulation.index') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i> Issue &amp; Return</a></li>
+                <li><a href="{{ route('circulation.index') }}" class="nav-submenu-link {{ request()->routeIs('circulation.index') && request('tab') !== 'reservations' ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i> Issue &amp; Return</a></li>
+                <li><a href="{{ route('circulation.index', ['tab' => 'reservations']) }}" class="nav-submenu-link {{ request('tab') === 'reservations' ? 'active' : '' }}"><i class="bi bi-bookmark-star"></i> Book Reservations</a></li>
                 <li><a href="{{ route('admin.reports.overdue') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.overdue') ? 'active' : '' }}"><i class="bi bi-exclamation-triangle"></i> Overdue Items</a></li>
-                <li><a href="{{ route('admin.transactions.index') }}" class="nav-submenu-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i> Loan History</a></li>
             </ul>
 
             <!-- Project Reports -->
-            <a href="{{ route('research.index') }}" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#librarian-research-menu">
+            <a href="{{ route('project.index') }}" class="nav-link nav-toggle {{ request()->routeIs('project.*', 'research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#librarian-research-menu">
                 <i class="bi bi-file-earmark-text"></i> <span>Project Reports</span>
-                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('project.*', 'research.*') ? 'rotated' : '' }}"></i>
             </a>
-            <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="librarian-research-menu">
-                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Projects</a></li>
-                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
+            <ul class="nav-submenu {{ request()->routeIs('project.*', 'research.*') ? 'show' : '' }}" id="librarian-research-menu">
+                <li><a href="{{ route('project.index') }}" class="nav-submenu-link {{ request()->routeIs('project.index', 'research.index') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Projects</a></li>
+                <li><a href="{{ route('project.create') }}" class="nav-submenu-link {{ request()->routeIs('project.create', 'research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
             </ul>
 
             <!-- Reports -->
@@ -790,13 +823,8 @@
                 <li><a href="{{ route('admin.reports.members') }}" class="nav-submenu-link {{ request()->routeIs('admin.reports.members') ? 'active' : '' }}"><i class="bi bi-activity"></i> Member Activity</a></li>
             </ul>
 
-            <!-- Members -->
-            <a href="{{ route('staff.students.index') }}" class="nav-link {{ request()->routeIs('staff.students.*') ? 'active' : '' }}">
-                <i class="bi bi-people"></i> <span>Members</span>
-            </a>
-
             <!-- Profile -->
-            <a href="{{ route('student.profile') }}" class="nav-link {{ request()->routeIs('student.profile') ? 'active' : '' }}">
+            <a href="{{ route('librarian.profile') }}" class="nav-link {{ request()->routeIs('librarian.profile') ? 'active' : '' }}">
                 <i class="bi bi-person-circle"></i> <span>Profile</span>
             </a>
 
@@ -832,14 +860,25 @@
             </a>
 
             <!-- Research Repository -->
-            <a href="{{ route('research.index') }}" class="nav-link {{ request()->routeIs('research.*') ? 'active' : '' }}">
+            <a href="{{ route('project.index') }}" class="nav-link {{ request()->routeIs('project.*', 'research.*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Project Reports</span>
+            </a>
+
+            <!-- Staff Profile -->
+            <a href="{{ route('staff.profile') }}" class="nav-link {{ request()->routeIs('staff.profile*') ? 'active' : '' }}">
+                <i class="bi bi-person-circle"></i> <span>My Profile</span>
             </a>
             @elseif(Auth::user()?->hasRole('student') || Auth::user()?->student)
             <!-- Dashboard -->
             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="bi bi-house-door"></i> <span>Dashboard</span>
             </a>
+
+            <!-- My Academic Program -->
+            <a href="{{ route('student.program.index') }}" class="nav-link {{ request()->routeIs('student.program.*') ? 'active' : '' }}">
+                <i class="bi bi-mortarboard"></i> <span>My Program</span>
+            </a>
+
 
             <!-- Book Catalog -->
             <a href="{{ route('books.index') }}" class="nav-link {{ request()->routeIs('books.*') ? 'active' : '' }}">
@@ -862,7 +901,7 @@
             </a>
 
             <!-- Project Reports -->
-            <a href="{{ route('research.index') }}" class="nav-link {{ request()->routeIs('research.*') ? 'active' : '' }}">
+            <a href="{{ route('project.index') }}" class="nav-link {{ request()->routeIs('project.*', 'research.*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Project Reports</span>
             </a>
 
@@ -903,13 +942,13 @@
                 @endif
             </ul>
 
-            <a href="{{ route('research.index') }}" class="nav-link nav-toggle {{ request()->routeIs('research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
+            <a href="{{ route('project.index') }}" class="nav-link nav-toggle {{ request()->routeIs('project.*', 'research.*') ? 'active' : '' }}" data-toggle="submenu" data-target="#research-menu">
                 <i class="bi bi-file-earmark-text"></i> Project Reports
-                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('research.*') ? 'rotated' : '' }}"></i>
+                <i class="bi bi-chevron-right nav-toggle-chevron {{ request()->routeIs('project.*', 'research.*') ? 'rotated' : '' }}"></i>
             </a>
-            <ul class="nav-submenu {{ request()->routeIs('research.*') ? 'show' : '' }}" id="research-menu">
-                <li><a href="{{ route('research.index') }}" class="nav-submenu-link {{ request()->routeIs('research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Project Reports</a></li>
-                <li><a href="{{ route('research.create') }}" class="nav-submenu-link {{ request()->routeIs('research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
+            <ul class="nav-submenu {{ request()->routeIs('project.*', 'research.*') ? 'show' : '' }}" id="research-menu">
+                <li><a href="{{ route('project.index') }}" class="nav-submenu-link {{ request()->routeIs('project.index', 'project.show', 'research.index', 'research.show') ? 'active' : '' }}"><i class="bi bi-collection"></i> All Project Reports</a></li>
+                <li><a href="{{ route('project.create') }}" class="nav-submenu-link {{ request()->routeIs('project.create', 'research.create') ? 'active' : '' }}"><i class="bi bi-upload"></i> Upload Project</a></li>
             </ul>
 
             @if(Auth::user()?->hasRole('admin'))
@@ -927,11 +966,18 @@
             </ul>
 
             <!-- <div class="nav-section">Administration</div> -->
-            <a href="{{ route('admin.transactions.index') }}" class="nav-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
-                <i class="bi bi-receipt"></i> Transactions
-            </a>
             <a href="{{ route('admin.settings.index') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                 <i class="bi bi-gear"></i> Settings
+            </a>
+            @endif
+
+            @if(Auth::user()?->hasRole('librarian'))
+            <a href="{{ route('librarian.profile') }}" class="nav-link {{ request()->routeIs('librarian.profile*') ? 'active' : '' }}">
+                <i class="bi bi-person-circle"></i> <span>My Profile</span>
+            </a>
+            @elseif(Auth::user()?->hasRole('admin'))
+            <a href="{{ route('staff.profile') }}" class="nav-link {{ request()->routeIs('staff.profile*') ? 'active' : '' }}">
+                <i class="bi bi-person-circle"></i> <span>My Profile</span>
             </a>
             @endif
 
@@ -945,10 +991,18 @@
 
             @auth
             <div class="nav-section" style="margin-top: auto;">Account</div>
-            <div style="padding: 12px 14px; font-size: 0.82rem; color: var(--text-muted);">
-                <i class="bi bi-person-circle"></i> {{ Auth::user()->name }}
-            </div>
-            <form method="POST" action="{{ route('logout') }}" style="padding: 0 12px 12px;">
+            <a href="{{ route('profile.edit') }}" class="nav-link {{ request()->routeIs('*.profile*') || request()->routeIs('profile.*') ? 'active' : '' }}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;" title="View & Edit Profile">
+                <div style="display: flex; align-items: center; gap: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    @if(Auth::user()?->photo)
+                        <img src="{{ asset('storage/' . Auth::user()->photo) }}" alt="Avatar" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.2);">
+                    @else
+                        <i class="bi bi-person-circle" style="font-size: 1.05rem;"></i>
+                    @endif
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem;">{{ Auth::user()->name }}</span>
+                </div>
+                <span class="badge" style="font-size: 0.65rem; padding: 2px 7px; background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4); border-radius: 999px; font-weight: 600;">Edit</span>
+            </a>
+            <form method="POST" action="{{ route('logout') }}" style="padding: 0 12px 12px; margin-top: 4px;">
                 @csrf
                 <button type="submit" class="nav-link" style="border: none; background: none; width: 100%; text-align: left; cursor: pointer;">
                     <i class="bi bi-box-arrow-left"></i> Sign Out
@@ -992,30 +1046,44 @@
                     $unreadCount = $unreadNotifications->count();
                 @endphp
                 <div class="dropdown">
-                    <div style="position: relative; cursor: pointer;" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                    <div style="position: relative; cursor: pointer;" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications" id="notificationBellTrigger">
                         <i class="bi bi-bell" style="font-size: 1.2rem; color: #1e293b;"></i>
-                        @if($unreadCount > 0)
-                            <span style="position: absolute; top: 0px; right: 1px; width: 9px; height: 9px; background-color: #ef4444; border-radius: 50%; border: 2px solid white;"></span>
-                        @endif
+                        <span id="notificationBadgeDot" style="position: absolute; top: 0px; right: 1px; width: 9px; height: 9px; background-color: #ef4444; border-radius: 50%; border: 2px solid white; display: {{ $unreadCount > 0 ? 'block' : 'none' }};"></span>
                     </div>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: 320px; border-radius: 14px; font-size: 0.84rem;">
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: 330px; border-radius: 14px; font-size: 0.84rem;">
                         <li class="dropdown-header fw-bold text-dark d-flex justify-content-between align-items-center py-1">
-                            <span>Notifications</span>
-                            <span class="badge bg-primary rounded-pill">{{ $unreadCount }} New</span>
+                            <div class="d-flex align-items-center gap-2">
+                                <span>Notifications</span>
+                                <span class="badge bg-primary rounded-pill" id="notificationBadgeCount" style="display: {{ $unreadCount > 0 ? 'inline-block' : 'none' }};">{{ $unreadCount }} New</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 text-danger fw-semibold" id="clearAllNotificationsBtn" title="Clear all notifications" onclick="clearAllNotifications(event)" style="font-size: 0.75rem; display: {{ $unreadCount > 0 ? 'inline-flex' : 'none' }}; align-items: center; gap: 4px;">
+                                <i class="bi bi-trash3" style="font-size: 0.8rem;"></i> Clear
+                            </button>
                         </li>
                         <li><hr class="dropdown-divider my-1"></li>
-                        @forelse($unreadNotifications as $n)
-                            @php $data = json_decode($n->data, true); @endphp
-                            <li class="p-2 border-bottom">
-                                <strong class="d-block text-dark mb-1" style="font-size: 0.85rem;">{{ $data['title'] ?? 'Notification' }}</strong>
-                                <span class="text-secondary d-block small mb-1" style="line-height: 1.3;">{{ $data['message'] ?? '' }}</span>
-                                <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ \Carbon\Carbon::parse($n->created_at)->diffForHumans() }}</small>
-                            </li>
-                        @empty
-                            <li class="p-3 text-center text-muted small">No new notifications</li>
-                        @endforelse
+                        <div id="notificationItemsList">
+                            @forelse($unreadNotifications as $n)
+                                @php $data = json_decode($n->data, true); @endphp
+                                <li class="p-2 border-bottom position-relative notification-item" id="notif-item-{{ $n->id }}" style="transition: all 0.25s ease;">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <strong class="d-block text-dark mb-1" style="font-size: 0.85rem;">{{ $data['title'] ?? 'Notification' }}</strong>
+                                        <button type="button" class="btn btn-sm btn-link text-muted p-0 text-decoration-none ms-2 clear-single-notif-btn" title="Clear this notification" onclick="clearSingleNotification(event, '{{ $n->id }}')" style="font-size: 1.1rem; line-height: 0.8; opacity: 0.5; transition: 0.2s;" onmouseover="this.style.opacity=1;this.style.color='#ef4444'" onmouseout="this.style.opacity=0.5;this.style.color=''">
+                                            &times;
+                                        </button>
+                                    </div>
+                                    <span class="text-secondary d-block small mb-1" style="line-height: 1.3;">{{ $data['message'] ?? '' }}</span>
+                                    <small class="text-muted font-monospace" style="font-size: 0.7rem;">{{ \Carbon\Carbon::parse($n->created_at)->diffForHumans() }}</small>
+                                </li>
+                            @empty
+                                <li class="p-3 text-center text-muted small" id="noNotificationsMsg">No new notifications</li>
+                            @endforelse
+                        </div>
                         <li class="text-center pt-2">
-                            <a href="{{ route('circulation.index') }}" class="small fw-semibold text-primary text-decoration-none">View Circulation Console</a>
+                            @if(Auth::user()->roles->first()?->name === 'student')
+                                <a href="{{ route('student.notifications.index') }}" class="small fw-semibold text-primary text-decoration-none">View All Notifications</a>
+                            @else
+                                <a href="{{ route('circulation.index') }}" class="small fw-semibold text-primary text-decoration-none">View Circulation Console</a>
+                            @endif
                         </li>
                     </ul>
                 </div>
@@ -1119,22 +1187,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Theme toggle
-        function toggleTheme() {
-            const html = document.documentElement;
-            const current = html.getAttribute('data-theme');
-            const next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', next);
-            localStorage.setItem('theme', next);
-            document.getElementById('themeIcon').className = next === 'dark' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
-        }
-
-        // Restore theme
-        const saved = localStorage.getItem('theme');
-        if (saved) {
-            document.documentElement.setAttribute('data-theme', saved);
-            if (saved === 'light') document.getElementById('themeIcon').className = 'bi bi-sun-fill';
-        }
+        // Ensure unified GyanKosh light theme is active
+        document.documentElement.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
 
         // Sidebar collapsible sub-menus
         document.querySelectorAll('[data-toggle="submenu"]').forEach(function (link) {
@@ -1303,10 +1358,118 @@
                 }
             });
         });
+
+        // Notifications Management (Clear All & Clear Single)
+        function clearAllNotifications(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            const btn = document.getElementById('clearAllNotificationsBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width:0.7rem;height:0.7rem;"></span> Clearing...';
+            }
+
+            fetch('{{ route("notifications.clear") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ action: 'clear' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const list = document.getElementById('notificationItemsList');
+                if (list) {
+                    list.innerHTML = '<li class="p-3 text-center text-muted small" id="noNotificationsMsg">No new notifications</li>';
+                }
+                const badgeCount = document.getElementById('notificationBadgeCount');
+                if (badgeCount) badgeCount.style.display = 'none';
+                const badgeDot = document.getElementById('notificationBadgeDot');
+                if (badgeDot) badgeDot.style.display = 'none';
+                if (btn) btn.style.display = 'none';
+            })
+            .catch(err => {
+                console.error('Error clearing notifications:', err);
+                window.location.reload();
+            });
+        }
+
+        function clearSingleNotification(e, id) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            const item = document.getElementById('notif-item-' + id);
+            if (item) {
+                item.style.opacity = '0.3';
+                item.style.pointerEvents = 'none';
+            }
+
+            fetch('{{ url("/notifications") }}/' + id + '/clear', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ action: 'clear' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (item) {
+                    item.remove();
+                }
+                const list = document.getElementById('notificationItemsList');
+                const remainingItems = list ? list.querySelectorAll('.notification-item') : [];
+                const badgeCount = document.getElementById('notificationBadgeCount');
+                const badgeDot = document.getElementById('notificationBadgeDot');
+                const clearBtn = document.getElementById('clearAllNotificationsBtn');
+
+                if (remainingItems.length === 0) {
+                    if (list) {
+                        list.innerHTML = '<li class="p-3 text-center text-muted small" id="noNotificationsMsg">No new notifications</li>';
+                    }
+                    if (badgeCount) badgeCount.style.display = 'none';
+                    if (badgeDot) badgeDot.style.display = 'none';
+                    if (clearBtn) clearBtn.style.display = 'none';
+                } else {
+                    if (badgeCount) {
+                        badgeCount.textContent = remainingItems.length + ' New';
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Error clearing single notification:', err);
+                if (item) {
+                    item.style.opacity = '1';
+                    item.style.pointerEvents = 'auto';
+                }
+            });
+        }
     </script>
 
     @yield('scripts')
     @yield('extra-js')
     @livewireScripts
+    <script type="speculationrules">
+    {
+        "prefetch": [
+            {
+                "where": {
+                    "and": [
+                        { "href_matches": "/*" },
+                        { "not": { "href_matches": "/logout*" } },
+                        { "not": { "selector_matches": "[data-no-prefetch], [target=_blank]" } }
+                    ]
+                },
+                "eagerness": "moderate"
+            }
+        ]
+    }
+    </script>
 </body>
 </html>

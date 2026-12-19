@@ -88,6 +88,15 @@ class DashboardController extends Controller
             }
         }
 
+        // Ensure overdue loan statuses and fines are accurately synced before stats calculation
+        try {
+            Borrowing::syncOverdueStatuses();
+            DB::table('fines')->where('fine_amount', '<', 0)->update(['fine_amount' => DB::raw('ABS(fine_amount)')]);
+            DB::table('book_returns')->where('fine_amount', '<', 0)->update(['fine_amount' => DB::raw('ABS(fine_amount)')]);
+        } catch (\Throwable $e) {
+            // Silently continue
+        }
+
         $stats = [
             'total_users' => User::count(),
             'total_documents' => Book::count() + ResearchPaper::count(),
@@ -115,12 +124,12 @@ class DashboardController extends Controller
                 $q->whereIn('name', ['student', 'faculty']);
             })->count(),
             'issued_today' => Borrowing::whereDate('issue_date', Carbon::today())->count(),
-            'overdue_books' => Borrowing::where('status', 'overdue')->count(),
+            'overdue_books' => Borrowing::overdue()->count(),
             'total_students' => Student::count(),
             'total_faculty' => Faculty::count(),
             'total_papers' => ResearchPaper::count(),
             'returns_today' => BookReturn::whereDate('return_date', Carbon::today())->count(),
-            'total_fines' => Fine::sum('fine_amount') ?? 0,
+            'total_fines' => abs((float) (Fine::sum('fine_amount') ?? 0)),
             'chatbot_queries' => ChatbotLog::count(),
         ];
 
@@ -314,7 +323,7 @@ class DashboardController extends Controller
 
         // Overdue Books List (Top 5)
         $overdueBooksList = Borrowing::with(['bookCopy.book', 'user'])
-            ->where('status', 'overdue')
+            ->overdue()
             ->orderBy('due_date', 'asc')
             ->limit(5)
             ->get();
@@ -344,9 +353,10 @@ class DashboardController extends Controller
 
     private function librarianDashboard()
     {
+        Borrowing::syncOverdueStatuses();
         $stats = [
-            'active_borrowings' => Borrowing::where('status', 'issued')->count(),
-            'overdue_books' => Borrowing::where('status', 'overdue')->count(),
+            'active_borrowings' => Borrowing::where('status', 'issued')->whereDate('due_date', '>=', Carbon::today())->count(),
+            'overdue_books' => Borrowing::overdue()->count(),
             'pending_reservations' => Reservation::where('status', 'pending')->count(),
             'total_fines_unpaid' => abs(Fine::where('paid_status', 'unpaid')->sum('fine_amount')),
         ];
@@ -369,36 +379,95 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
-        $leastBorrowedBooks = Book::select('books.id', 'books.title', DB::raw('COUNT(borrowings.id) as borrow_count'))
-            ->leftJoin('book_copies', 'books.id', '=', 'book_copies.book_id')
-            ->leftJoin('borrowings', 'book_copies.id', '=', 'borrowings.book_copy_id')
-            ->groupBy('books.id', 'books.title')
-            ->orderBy('borrow_count')
-            ->limit(10)
-            ->get();
+        try {
+            \App\Support\AcademicProgramManager::ensureAllAcademicStructure();
+        } catch (\Throwable $e) {
+            // Silently continue if academic structure already initialized
+        }
 
-        $booksByCategory = Book::select('categories.name', DB::raw('count(books.id) as count'))
-            ->join('categories', 'books.category_id', '=', 'categories.id')
-            ->groupBy('categories.id', 'categories.name')
+        // Books with lowest student & staff demand needing promotion
+        try {
+            $leastBorrowedBooks = Book::with(['author', 'program', 'category'])
+                ->select('books.*')
+                ->selectRaw('(SELECT COUNT(*) FROM borrowings JOIN book_copies ON borrowings.book_copy_id = book_copies.id WHERE book_copies.book_id = books.id) as borrow_count')
+                ->selectRaw('(SELECT COUNT(*) FROM borrowings JOIN book_copies ON borrowings.book_copy_id = book_copies.id JOIN role_user ON borrowings.user_id = role_user.user_id JOIN roles ON role_user.role_id = roles.id WHERE book_copies.book_id = books.id AND roles.name = "student") as student_borrows')
+                ->selectRaw('(SELECT COUNT(*) FROM borrowings JOIN book_copies ON borrowings.book_copy_id = book_copies.id JOIN role_user ON borrowings.user_id = role_user.user_id JOIN roles ON role_user.role_id = roles.id WHERE book_copies.book_id = books.id AND roles.name IN ("staff", "faculty")) as staff_borrows')
+                ->where(function($q) {
+                    $q->whereNull('books.status')->orWhere('books.status', '!=', 'archived');
+                })
+                ->orderBy('borrow_count', 'asc')
+                ->orderByDesc('books.available_copies')
+                ->limit(15)
+                ->get();
+        } catch (\Throwable $e) {
+            $leastBorrowedBooks = Book::with(['author', 'program', 'category'])
+                ->select('books.*', DB::raw('COUNT(borrowings.id) as borrow_count'), DB::raw('0 as student_borrows'), DB::raw('0 as staff_borrows'))
+                ->leftJoin('book_copies', 'books.id', '=', 'book_copies.book_id')
+                ->leftJoin('borrowings', 'book_copies.id', '=', 'borrowings.book_copy_id')
+                ->groupBy('books.id')
+                ->orderBy('borrow_count', 'asc')
+                ->orderByDesc('books.available_copies')
+                ->limit(15)
+                ->get();
+        }
+
+        // Program-wise Available Books (Sum of available copies grouped by program)
+        $booksByProgram = Book::select(
+                DB::raw("COALESCE(programs.name, 'General / Other') as name"),
+                DB::raw("SUM(CASE WHEN books.available_copies > 0 THEN books.available_copies ELSE 0 END) as count")
+            )
+            ->leftJoin('programs', 'books.program_id', '=', 'programs.id')
+            ->where(function($q) {
+                $q->whereNull('books.status')->orWhere('books.status', '!=', 'archived');
+            })
+            ->groupBy(DB::raw("COALESCE(programs.name, 'General / Other')"))
+            ->having('count', '>', 0)
             ->orderBy('count', 'desc')
             ->get();
 
-        return view('dashboard.librarian', compact('stats', 'recentBorrowings', 'recentReservations', 'mostBorrowedBooks', 'leastBorrowedBooks', 'booksByCategory'));
+        // Fallback to count of books if available_copies sum is zero
+        if ($booksByProgram->isEmpty()) {
+            $booksByProgram = Book::select(
+                    DB::raw("COALESCE(programs.name, 'General / Other') as name"),
+                    DB::raw("COUNT(books.id) as count")
+                )
+                ->leftJoin('programs', 'books.program_id', '=', 'programs.id')
+                ->groupBy(DB::raw("COALESCE(programs.name, 'General / Other')"))
+                ->orderBy('count', 'desc')
+                ->get();
+        }
+
+        $booksByCategory = $booksByProgram;
+
+        return view('dashboard.librarian', compact(
+            'stats',
+            'recentBorrowings',
+            'recentReservations',
+            'mostBorrowedBooks',
+            'leastBorrowedBooks',
+            'booksByProgram',
+            'booksByCategory'
+        ));
     }
 
     private function staffDashboard($user, bool $preview = false)
     {
+        Borrowing::syncOverdueStatuses();
         $borrowings = Borrowing::with(['bookCopy.book'])
             ->where('user_id', $user->id)
             ->orderBy('id', 'desc')
             ->get();
 
-        $activeLoans = $borrowings->where('status', 'issued');
-        $overdueLoans = $borrowings->where('status', 'overdue');
+        $activeLoans = $borrowings->where('status', 'issued')->filter(fn($b) => \Carbon\Carbon::parse($b->due_date)->gte(Carbon::today()));
+        $overdueLoans = $borrowings->filter(fn($b) => $b->status === 'overdue' || (\Carbon\Carbon::parse($b->due_date)->lt(Carbon::today()) && $b->status !== 'returned'));
         $unpaidFines = abs(Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount'));
 
         // Fetch Books and Borrowing History for Hybrid engine
-        $books = Book::with(['author', 'subject', 'category'])->get()->map(function($b) {
+        $booksQuery = Book::with(['author', 'subject', 'category']);
+        if (!$user->hasRole(['admin', 'librarian'])) {
+            \App\Support\AcademicProgramManager::applyBookProgramFilter($booksQuery, $user);
+        }
+        $books = $booksQuery->get()->map(function($b) {
             return [
                 'id' => $b->id,
                 'title' => $b->title,
@@ -416,11 +485,8 @@ class DashboardController extends Controller
             ];
         })->toArray();
 
-        // Dispatch async job for book recommendations (skip during admin preview)
-        if (!$preview) {
-            GenerateBookRecommendations::dispatch($user->id, [], $books, $borrowHistory);
-        }
-        $recommendedBooks = Cache::get("recommendations:books:{$user->id}", []);
+        $recService = app(\App\Services\RecommendationService::class);
+        $recommendedBooks = $recService->getRecommendedBooks($user);
 
         // Compute Reading Analytics (Pie chart data: subjects read)
         $readingAnalytics = Borrowing::select('subjects.name', DB::raw('count(borrowings.id) as count'))
@@ -443,21 +509,34 @@ class DashboardController extends Controller
 
     private function userDashboard($user, bool $preview = false)
     {
+        Borrowing::syncOverdueStatuses();
         $borrowings = Borrowing::with(['bookCopy.book'])
             ->where('user_id', $user->id)
             ->orderBy('id', 'desc')
             ->get();
 
-        $activeLoans = $borrowings->where('status', 'issued');
-        $overdueLoans = $borrowings->where('status', 'overdue');
+        $activeLoans = $borrowings->where('status', 'issued')->filter(fn($b) => \Carbon\Carbon::parse($b->due_date)->gte(Carbon::today()));
+        $overdueLoans = $borrowings->filter(fn($b) => $b->status === 'overdue' || (\Carbon\Carbon::parse($b->due_date)->lt(Carbon::today()) && $b->status !== 'returned'));
         $unpaidFines = abs(Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount'));
 
-        // Fetch Pending Assignments
+        // Fetch Pending Assignments (Program specific for Civil Engineering students)
         $pendingAssignments = \App\Models\Assignment::whereDoesntHave('submissions', function($q) use ($user) {
             $q->where('student_id', $user->id);
         })
         ->where(function($q) use ($user) {
-            if ($user->student) {
+            if ($user->isCivilEngineeringStudent()) {
+                \App\Support\AcademicProgramManager::ensureCivilEngineeringProgram();
+                $q->whereHas('department', function($dq) {
+                    $dq->where('name', 'like', '%civil%');
+                })
+                ->orWhereHas('course', function($cq) {
+                    $cq->where('name', 'like', '%civil%')
+                       ->orWhere('code', 'like', 'CE-%')
+                       ->orWhereHas('program', fn($cpq) => $cpq->where('name', 'like', '%civil%'));
+                })
+                ->orWhere('title', 'like', '%civil%')
+                ->orWhere('title', 'like', '%survey%');
+            } elseif ($user->student) {
                 $dept = \App\Models\Department::where('name', $user->student->department)->first();
                 if ($dept) {
                     $q->where('department_id', $dept->id)->orWhereNull('department_id');
@@ -473,6 +552,7 @@ class DashboardController extends Controller
         ->limit(3)
         ->get();
 
+
         // Prepare context for Recommendations
         $interests = [];
         $dept = 'General';
@@ -486,7 +566,11 @@ class DashboardController extends Controller
         }
 
         // Fetch Books, Research Papers and Borrowing History for Hybrid engine
-        $books = Book::with(['author', 'subject', 'category'])->get()->map(function($b) {
+        $booksQuery = Book::with(['author', 'subject', 'category']);
+        if (!$user->hasRole(['admin', 'librarian'])) {
+            \App\Support\AcademicProgramManager::applyBookProgramFilter($booksQuery, $user);
+        }
+        $books = $booksQuery->get()->map(function($b) {
             return [
                 'id' => $b->id,
                 'title' => $b->title,
@@ -504,37 +588,10 @@ class DashboardController extends Controller
             ];
         })->toArray();
 
-        // Dispatch async job for book recommendations (skip during admin preview to avoid queue side-effects)
-        if (!$preview) {
-            GenerateBookRecommendations::dispatch($user->id, $interests, $books, $borrowHistory);
-        }
-        $recommendedBooks = Cache::get("recommendations:books:{$user->id}", []);
-
-        // Fetch Research Papers recommendations
-        $papers = ResearchPaper::all()->map(function($p) {
-            return [
-                'id' => $p->id,
-                'title' => $p->title,
-                'abstract' => $p->abstract,
-                'keywords' => $p->keywords,
-                'authors' => $p->authors,
-                'department' => $p->department,
-            ];
-        })->toArray();
-
-        // Get downloads logs
-        $downloads = DB::table('paper_downloads')->get()->map(function($d) {
-            return [
-                'user_id' => $d->user_id,
-                'research_paper_id' => $d->research_paper_id,
-            ];
-        })->toArray();
-
-        // Dispatch async job for paper recommendations (skip during admin preview)
-        if (!$preview) {
-            GeneratePaperRecommendations::dispatch($user->id, $dept, $papers, $downloads);
-        }
-        $recommendedPapers = Cache::get("recommendations:papers:{$user->id}", []);
+        // Fetch Personalized Recommendations (Curriculum, Semester, and Past History)
+        $recService = app(\App\Services\RecommendationService::class);
+        $recommendedBooks = $recService->getRecommendedBooks($user);
+        $recommendedPapers = $recService->getRecommendedPapers($user);
 
         // Compute Reading Analytics (Pie chart data: subjects read)
         $readingAnalytics = Borrowing::select('subjects.name', DB::raw('count(borrowings.id) as count'))
@@ -559,6 +616,10 @@ class DashboardController extends Controller
 
     protected function checkAndSendDueReminders()
     {
+        if (!Cache::add('due_reminders_checked_v1', true, 300)) {
+            return;
+        }
+
         try {
             $threeDaysFromNow = Carbon::today()->addDays(3)->toDateString();
             $today = Carbon::today()->toDateString();
@@ -712,6 +773,7 @@ class DashboardController extends Controller
                 $availableCount = max(0, $totalCopiesCount - $issuedCount - $reservedCount - $lostDamagedCount);
             }
 
+            Borrowing::syncOverdueStatuses();
             $stats = [
                 'total_users' => User::count(),
                 'total_books' => Book::count(),
@@ -722,9 +784,9 @@ class DashboardController extends Controller
                 ),
                 'pending_approvals' => User::where('approval_status', 'pending')->count(),
                 'issued_today' => Borrowing::whereDate('issue_date', Carbon::today())->count(),
-                'overdue_books' => Borrowing::where('status', 'overdue')->count(),
+                'overdue_books' => Borrowing::overdue()->count(),
                 'returns_today' => BookReturn::whereDate('return_date', Carbon::today())->count(),
-                'total_fines' => Fine::sum('fine_amount') ?? 0,
+                'total_fines' => abs((float) (Fine::sum('fine_amount') ?? 0)),
             ];
 
             $recentTransactions = Borrowing::with(['bookCopy.book', 'user'])
@@ -772,7 +834,7 @@ class DashboardController extends Controller
                 });
 
             $overdueBooksList = Borrowing::with(['bookCopy.book', 'user'])
-                ->where('status', 'overdue')
+                ->overdue()
                 ->orderBy('due_date', 'asc')
                 ->limit(5)
                 ->get()
@@ -800,9 +862,10 @@ class DashboardController extends Controller
                 'overdue_books' => $overdueBooksList,
             ]);
         } elseif ($user->hasRole('librarian')) {
+            Borrowing::syncOverdueStatuses();
             $stats = [
-                'active_borrowings' => Borrowing::where('status', 'issued')->count(),
-                'overdue_books' => Borrowing::where('status', 'overdue')->count(),
+                'active_borrowings' => Borrowing::where('status', 'issued')->whereDate('due_date', '>=', Carbon::today())->count(),
+                'overdue_books' => Borrowing::overdue()->count(),
                 'pending_reservations' => Reservation::where('status', 'pending')->count(),
                 'total_fines_unpaid' => abs(Fine::where('paid_status', 'unpaid')->sum('fine_amount')),
             ];
@@ -813,10 +876,11 @@ class DashboardController extends Controller
                 'stats' => $stats,
             ]);
         } else {
+            Borrowing::syncOverdueStatuses();
             $borrowings = Borrowing::where('user_id', $user->id)->get();
             $stats = [
-                'active_loans' => $borrowings->where('status', 'issued')->count(),
-                'overdue_loans' => $borrowings->where('status', 'overdue')->count(),
+                'active_loans' => $borrowings->where('status', 'issued')->filter(fn($b) => \Carbon\Carbon::parse($b->due_date)->gte(Carbon::today()))->count(),
+                'overdue_loans' => Borrowing::where('user_id', $user->id)->overdue()->count(),
                 'unpaid_fines' => abs(Fine::where('user_id', $user->id)->where('paid_status', 'unpaid')->sum('fine_amount')),
             ];
 

@@ -205,7 +205,7 @@
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2 border-top" style="border-color: rgba(226, 232, 240, 0.6) !important;">
                 <span class="text-secondary small">Book Holds</span>
-                <a href="{{ route('circulation.index') }}" class="small fw-semibold text-warning text-dark text-decoration-none">
+                <a href="{{ route('circulation.index', ['tab' => 'reservations']) }}" class="small fw-semibold text-warning text-dark text-decoration-none">
                     Review Holds <i class="bi bi-chevron-right" style="font-size: 0.7rem;"></i>
                 </a>
             </div>
@@ -299,7 +299,7 @@
                 <h6 class="fw-bold text-dark m-0 d-flex align-items-center gap-2">
                     <i class="bi bi-bookmark-star-fill text-warning"></i> Book Reservations &amp; Holds
                 </h6>
-                <a href="{{ route('circulation.index') }}" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" style="font-size: 0.78rem;">
+                <a href="{{ route('circulation.index', ['tab' => 'reservations']) }}" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" style="font-size: 0.78rem;">
                     Manage Holds <i class="bi bi-arrow-right"></i>
                 </a>
             </div>
@@ -353,26 +353,193 @@
         </div>
     </div>
 
-    <!-- Category Distribution -->
+    <!-- Program-Wise Available Books -->
     <div class="col-lg-4 animate-in" style="animation-delay: 0.1s;">
         <div class="glass-card h-100 p-4">
             <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
-                <i class="bi bi-pie-chart-fill text-success"></i> Category Breakdown
+                <i class="bi bi-pie-chart-fill text-success"></i> Program-Wise Available Books
             </h6>
             <div style="position: relative; height: 230px;">
-                <canvas id="categoryDistributionChart"></canvas>
+                <canvas id="programDistributionChart"></canvas>
             </div>
         </div>
     </div>
 
     <!-- Needs Promotion -->
     <div class="col-lg-4 animate-in" style="animation-delay: 0.2s;">
-        <div class="glass-card h-100 p-4">
-            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
-                <i class="bi bi-graph-down text-warning"></i> Needs Promotion
-            </h6>
-            <div style="position: relative; height: 230px;">
+        <div class="glass-card h-100 p-4 d-flex flex-column">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-graph-down text-warning"></i> Needs Promotion
+                </h6>
+                <div class="d-flex align-items-center gap-1">
+                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle py-1 px-2" style="font-size: 0.72rem;">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Low Demand
+                    </span>
+                    <div class="btn-group btn-group-sm ms-1" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 active" id="btnPromoteList" onclick="togglePromotionView('list')" title="List View">
+                            <i class="bi bi-list-ul"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnPromoteChart" onclick="togglePromotionView('chart')" title="Chart View">
+                            <i class="bi bi-bar-chart"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- <p class="text-muted small mb-2" style="font-size: 0.75rem;">
+                Books with lowest student & staff demand having idle copies ready for circulation.
+            </p> -->
+
+            <!-- List View (Default) -->
+            <div id="promotionListView" style="position: relative; height: 185px; overflow-y: auto; overflow-x: hidden; padding-right: 2px;">
+                @if($leastBorrowedBooks->isEmpty())
+                    <div class="h-100 d-flex flex-column align-items-center justify-content-center text-muted">
+                        <i class="bi bi-check-circle fs-3 text-success mb-1"></i>
+                        <span class="small">All books are in active demand!</span>
+                    </div>
+                @else
+                    <div class="d-flex flex-column gap-2">
+                        @foreach($leastBorrowedBooks as $b)
+                            <div class="p-2 rounded-3 border bg-white shadow-xs d-flex align-items-center justify-content-between gap-2">
+                                <div class="overflow-hidden flex-grow-1">
+                                    <a href="{{ route('books.show', $b->id) }}" class="text-dark fw-semibold text-decoration-none text-truncate d-block" style="font-size: 0.82rem; max-width: 220px;" title="{{ $b->title }}">
+                                        {{ $b->title }}
+                                    </a>
+                                    <div class="d-flex align-items-center flex-wrap gap-2 mt-1 text-muted" style="font-size: 0.72rem;">
+                                        @if($b->program)
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle py-0 px-1 font-monospace" style="font-size: 0.68rem;">
+                                                {{ $b->program->code ?? Str::limit($b->program->name, 8) }}
+                                            </span>
+                                        @elseif($b->category)
+                                            <span class="badge bg-secondary-subtle text-secondary py-0 px-1" style="font-size: 0.68rem;">
+                                                {{ Str::limit($b->category->name, 10) }}
+                                            </span>
+                                        @endif
+                                        <span class="text-secondary"><i class="bi bi-box-seam me-1"></i>{{ $b->available_copies ?? 0 }} idle</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle py-0 px-1">
+                                            <i class="bi bi-clock-history me-1"></i>{{ (int)$b->borrow_count }} checkouts
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="flex-shrink-0">
+                                    <a href="{{ route('books.show', $b->id) }}" class="btn btn-xs btn-outline-warning py-0 px-2 rounded-pill d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;" title="View book details to promote or recommend">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <!-- Chart View -->
+            <div id="promotionChartView" style="position: relative; height: 185px; display: none;">
                 <canvas id="leastBorrowedChart"></canvas>
+            </div>
+
+            <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between" style="font-size: 0.72rem;">
+                <span class="text-muted"><i class="bi bi-info-circle me-1"></i>{{ $leastBorrowedBooks->count() }} books identified</span>
+                <a href="#lowDemandModal" data-bs-toggle="modal" class="text-decoration-none text-primary fw-medium">
+                    View All & Promote <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Low Demand Books Modal -->
+<div class="modal fade" id="lowDemandModal" tabindex="-1" aria-labelledby="lowDemandModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning-subtle text-dark border-bottom">
+                <h5 class="modal-title d-flex align-items-center gap-2 fw-bold" id="lowDemandModalLabel">
+                    <i class="bi bi-megaphone-fill text-warning"></i> Books Needing Promotion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-light border d-flex align-items-start gap-3 mb-4">
+                    <i class="bi bi-lightbulb-fill text-warning fs-4 flex-shrink-0"></i>
+                    <div class="small">
+                        <strong>Promotion Strategies for Librarians:</strong>
+                        <ul class="mb-0 ps-3 mt-1 text-muted">
+                            <li>Highlight these titles on the <strong>Physical Featured Bookshelf</strong> near the circulation desk.</li>
+                            <li>Inform department faculties and teachers to incorporate them as recommended supplementary references.</li>
+                            <li>Broadcast announcements to students of the matching program via GyanKosh communications.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-3 gap-2">
+                    <div class="input-group input-group-sm" style="max-width: 300px;">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="lowDemandSearchInput" class="form-control" placeholder="Search low demand books..." onkeyup="filterLowDemandTable()">
+                    </div>
+                    <span class="badge bg-secondary-subtle text-dark border">{{ $leastBorrowedBooks->count() }} Books Listed</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="lowDemandTable">
+                        <thead class="table-light text-uppercase small text-muted" style="font-size: 0.72rem;">
+                            <tr>
+                                <th>Book Title & Details</th>
+                                <th>Program / Dept</th>
+                                <th class="text-center">Idle Copies</th>
+                                <th class="text-center">Demand History</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody style="font-size: 0.82rem;">
+                            @forelse($leastBorrowedBooks as $b)
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ $b->title }}</div>
+                                        <div class="text-muted small" style="font-size: 0.72rem;">
+                                            <code>{{ $b->book_code }}</code> • {{ $b->author->name ?? 'Unknown Author' }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                                            {{ $b->program->name ?? ($b->category->name ?? 'General') }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                            {{ $b->available_copies ?? 0 }} copies
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        @if(($b->borrow_count ?? 0) == 0)
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <i class="bi bi-x-circle me-1"></i>0 Checkouts
+                                            </span>
+                                        @else
+                                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle">
+                                                {{ $b->borrow_count }} Checkouts
+                                                <span class="text-muted small">({{ $b->student_borrows ?? 0 }} stu, {{ $b->staff_borrows ?? 0 }} stf)</span>
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{{ route('books.show', $b->id) }}" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2" style="font-size: 0.75rem;">
+                                            <i class="bi bi-eye"></i> View & Feature
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        No low-demand books found.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -385,7 +552,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         const mostBorrowedData = @json($mostBorrowedBooks);
         const leastBorrowedData = @json($leastBorrowedBooks);
-        const categoryData = @json($booksByCategory);
+        const programData = @json($booksByProgram ?? $booksByCategory ?? []);
 
         // 1. Most Borrowed Chart
         const ctx1 = document.getElementById('mostBorrowedChart');
@@ -434,17 +601,17 @@
             });
         }
 
-        // 2. Category Distribution Chart
-        const ctx2 = document.getElementById('categoryDistributionChart');
-        if (ctx2) {
+        // 2. Program-Wise Available Books Chart
+        const ctx2 = document.getElementById('programDistributionChart') || document.getElementById('categoryDistributionChart');
+        if (ctx2 && programData.length > 0) {
             new Chart(ctx2.getContext('2d'), {
                 type: 'doughnut',
                 data: {
-                    labels: categoryData.map(c => c.name),
+                    labels: programData.map(c => c.name),
                     datasets: [{
-                        data: categoryData.map(c => c.count),
+                        data: programData.map(c => c.count),
                         backgroundColor: [
-                            '#4f46e5', '#10b981', '#f59e0b', '#06b6d4', '#ec4899', '#8b5cf6'
+                            '#4f46e5', '#10b981', '#f59e0b', '#06b6d4', '#ec4899', '#8b5cf6', '#3b82f6', '#14b8a6', '#f97316'
                         ],
                         borderWidth: 0,
                         hoverOffset: 6
@@ -457,7 +624,15 @@
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { boxWidth: 10, font: { size: 10 } }
+                            labels: { boxWidth: 10, font: { size: 10 }, padding: 8 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed || 0;
+                                    return ` ${context.label}: ${value} available ${value === 1 ? 'book' : 'books'}`;
+                                }
+                            }
                         }
                     }
                 }
@@ -467,15 +642,15 @@
         // 3. Needs Promotion Chart
         const ctx3 = document.getElementById('leastBorrowedChart');
         if (ctx3) {
-            new Chart(ctx3.getContext('2d'), {
+            window.leastBorrowedChartInstance = new Chart(ctx3.getContext('2d'), {
                 type: 'bar',
                 data: {
                     labels: leastBorrowedData.map(b => b.title),
                     datasets: [{
-                        label: 'Times Borrowed',
+                        label: 'Checkouts',
                         data: leastBorrowedData.map(b => b.borrow_count),
                         backgroundColor: '#f59e0b',
-                        borderRadius: 8,
+                        borderRadius: 6,
                         hoverBackgroundColor: '#d97706'
                     }]
                 },
@@ -483,11 +658,22 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => items[0].label,
+                                label: (item) => {
+                                    const b = leastBorrowedData[item.dataIndex];
+                                    const copies = b?.available_copies ?? 0;
+                                    return ` Checkouts: ${item.raw} (${copies} copies idle in stock)`;
+                                }
+                            }
+                        }
                     },
                     scales: {
                         y: {
                             beginAtZero: true,
+                            suggestedMax: 3,
                             grid: { color: 'rgba(226, 232, 240, 0.6)' },
                             ticks: { stepSize: 1, color: '#64748b' }
                         },
@@ -505,6 +691,40 @@
                 }
             });
         }
+
+        // Toggle between List and Chart view for Needs Promotion
+        window.togglePromotionView = function(view) {
+            const listView = document.getElementById('promotionListView');
+            const chartView = document.getElementById('promotionChartView');
+            const btnList = document.getElementById('btnPromoteList');
+            const btnChart = document.getElementById('btnPromoteChart');
+
+            if (view === 'chart') {
+                if (listView) listView.style.display = 'none';
+                if (chartView) chartView.style.display = 'block';
+                if (btnList) btnList.classList.remove('active');
+                if (btnChart) btnChart.classList.add('active');
+                if (window.leastBorrowedChartInstance) {
+                    window.leastBorrowedChartInstance.resize();
+                }
+            } else {
+                if (listView) listView.style.display = 'block';
+                if (chartView) chartView.style.display = 'none';
+                if (btnList) btnList.classList.add('active');
+                if (btnChart) btnChart.classList.remove('active');
+            }
+        };
+
+        // Live filter for Low Demand Modal
+        window.filterLowDemandTable = function() {
+            const input = document.getElementById('lowDemandSearchInput');
+            const filter = input ? input.value.toLowerCase() : '';
+            const rows = document.querySelectorAll('#lowDemandTable tbody tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(filter) ? '' : 'none';
+            });
+        };
 
         // Real-Time Database Polling (Every 8 Seconds)
         function fetchLibrarianRealtimeData() {
@@ -529,7 +749,7 @@
 
                         const unpaidFines = document.getElementById('stat-unpaid-fines');
                         if (unpaidFines && data.stats.total_fines_unpaid !== undefined) {
-                            unpaidFines.innerText = 'Rs.' + new Intl.NumberFormat().format(data.stats.total_fines_unpaid);
+                            unpaidFines.innerText = 'Rs.' + new Intl.NumberFormat().format(Math.abs(data.stats.total_fines_unpaid));
                         }
                     }
                 })

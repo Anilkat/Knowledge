@@ -20,4 +20,14 @@ class Program extends Model
     {
         return $this->hasMany(Course::class);
     }
+
+    public function learningResources()
+    {
+        return $this->hasMany(LearningResource::class);
+    }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class);
+    }
 }

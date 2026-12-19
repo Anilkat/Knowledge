@@ -43,13 +43,23 @@
                                     </td>
                                     <td>
                                         @if($borrow->status === 'issued')
-                                            <form method="POST" action="{{ route('circulation.renew') }}" style="display:inline;">
-                                                @csrf
-                                                <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
-                                                <button type="submit" class="btn btn-sm btn-ghost px-2 py-1" style="font-size: 0.75rem;">
-                                                    <i class="bi bi-arrow-repeat"></i> Renew
-                                                </button>
-                                            </form>
+                                            @if($borrow->renewal_status === 'pending')
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1" style="font-size: 0.75rem;" title="Renewal request pending librarian approval">
+                                                    <i class="bi bi-hourglass-split me-1"></i>Renewal Pending
+                                                </span>
+                                            @elseif(($borrow->renewal_count ?? 0) < 1)
+                                                <form method="POST" action="{{ route('circulation.renew.request') }}" style="display:inline;">
+                                                    @csrf
+                                                    <input type="hidden" name="borrowing_id" value="{{ $borrow->id }}">
+                                                    <button type="submit" class="btn btn-sm btn-ghost px-2 py-1" style="font-size: 0.75rem;" title="Request renewal from librarian (0/1 used)">
+                                                        <i class="bi bi-arrow-repeat"></i> Renew ({{ $borrow->renewal_count ?? 0 }}/1)
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="badge bg-secondary-subtle text-secondary border px-2 py-1" style="font-size: 0.75rem;" title="Maximum renewals reached (1/1 allowed)">
+                                                    <i class="bi bi-slash-circle me-1"></i>Max Renewed (1/1)
+                                                </span>
+                                            @endif
                                         @else
                                             <span class="text-muted" style="font-size: 0.8rem;">—</span>
                                         @endif

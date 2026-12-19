@@ -464,7 +464,7 @@
             </div>
             <div>
                 <h2>Active Member Activity Reports</h2>
-                <p>Track reader engagement, book borrow frequency, and top library patrons.</p>
+                <!-- <p>Track reader engagement, book borrow frequency, and top library patrons.</p> -->
             </div>
         </div>
 

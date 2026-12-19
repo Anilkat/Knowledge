@@ -66,16 +66,23 @@ Route::get('/demo-seed', function () {
 
 // Module 1: My Courses & Learning Resources
 Route::get('/courses', [\App\Http\Controllers\Staff\CourseController::class, 'index'])->name('courses.index');
+Route::post('/courses/assign', [\App\Http\Controllers\Staff\CourseController::class, 'assign'])->name('courses.assign');
+Route::post('/courses/{course}/toggle', [\App\Http\Controllers\Staff\CourseController::class, 'toggleCourse'])->name('courses.toggle');
 
 Route::get('/resources', [\App\Http\Controllers\Staff\ResourceController::class, 'index'])->name('resources.index');
 Route::get('/resources/create', [\App\Http\Controllers\Staff\ResourceController::class, 'create'])->name('resources.create');
 Route::post('/resources', [\App\Http\Controllers\Staff\ResourceController::class, 'store'])->name('resources.store');
+Route::put('/resources/{resource}', [\App\Http\Controllers\Staff\ResourceController::class, 'update'])->name('resources.update');
+Route::delete('/resources/{resource}', [\App\Http\Controllers\Staff\ResourceController::class, 'destroy'])->name('resources.destroy');
+Route::get('/resources/{resource}/download', [\App\Http\Controllers\Staff\ResourceController::class, 'download'])->name('resources.download');
 
 // Module 2: Assignments & Grading
 Route::get('/assignments', [\App\Http\Controllers\Staff\AssignmentController::class, 'index'])->name('assignments.index');
 Route::get('/assignments/create', [\App\Http\Controllers\Staff\AssignmentController::class, 'create'])->name('assignments.create');
 Route::post('/assignments', [\App\Http\Controllers\Staff\AssignmentController::class, 'store'])->name('assignments.store');
+Route::delete('/assignments/{assignment}', [\App\Http\Controllers\Staff\AssignmentController::class, 'destroy'])->name('assignments.destroy');
 Route::get('/assignments/{assignment}/submissions', [\App\Http\Controllers\Staff\AssignmentController::class, 'submissions'])->name('assignments.submissions');
+
 
 // Module 3: Student Management & Analytics
 Route::get('/students', [\App\Http\Controllers\Staff\StudentManagementController::class, 'index'])->name('students.index');
@@ -87,3 +94,8 @@ Route::get('/question-bank', [\App\Http\Controllers\Staff\CommunicationControlle
 Route::get('/announcements', [\App\Http\Controllers\Staff\CommunicationController::class, 'announcements'])->name('communication.announcements');
 Route::get('/calendar', [\App\Http\Controllers\Staff\CommunicationController::class, 'calendar'])->name('communication.calendar');
 Route::get('/messages', [\App\Http\Controllers\Staff\CommunicationController::class, 'messages'])->name('communication.messages');
+
+// Module 5: Profile Management
+Route::get('/profile', [\App\Http\Controllers\Staff\ProfileController::class, 'index'])->name('profile');
+Route::post('/profile', [\App\Http\Controllers\Staff\ProfileController::class, 'update'])->name('profile.update');
+Route::post('/profile/password', [\App\Http\Controllers\Staff\ProfileController::class, 'updatePassword'])->name('profile.password');

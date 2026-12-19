@@ -10,7 +10,7 @@
             <h2 class="h4 mb-1" style="font-weight: 800; color: #0f172a;">
                 <i class="bi bi-box-seam text-primary me-2"></i>Library Inventory Report
             </h2>
-            <p class="text-secondary mb-0 small">Comprehensive overview of catalog titles, available physical copies, category distribution, and stock availability.</p>
+            <!-- <p class="text-secondary mb-0 small">Comprehensive overview of catalog titles, available physical copies, category distribution, and stock availability.</p> -->
         </div>
     </div>
 

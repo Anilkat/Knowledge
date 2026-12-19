@@ -5,82 +5,97 @@
 @section('extra-css')
 <style>
     .form-card {
-        background: var(--card-bg);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255,255,255,0.1);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 16px;
         padding: 32px;
         margin-bottom: 24px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
     }
 
     .form-section-title {
         font-size: 14px;
         font-weight: 700;
-        letter-spacing: 1px;
+        letter-spacing: 0.5px;
         text-transform: uppercase;
-        color: var(--primary);
+        color: var(--primary, #4f46e5);
         margin-bottom: 20px;
         padding-bottom: 10px;
-        border-bottom: 1px solid rgba(102, 126, 234, 0.3);
+        border-bottom: 1px solid #e2e8f0;
     }
 
     .glass-input {
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: #e0e0e0;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        color: #0f172a;
+        font-size: 0.95rem;
+        font-weight: 500;
         border-radius: 10px;
-        padding: 12px 16px;
-        transition: all 0.3s ease;
+        padding: 11px 16px;
+        transition: all 0.2s ease;
         width: 100%;
     }
 
     .glass-input:focus {
-        background: rgba(255,255,255,0.08);
-        border-color: var(--primary);
+        background: #ffffff;
+        border-color: var(--primary, #4f46e5);
         outline: none;
-        box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
-        color: #e0e0e0;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        color: #0f172a;
     }
 
-    .glass-input::placeholder { color: #5a5a7a; }
-    .glass-input:disabled { opacity: 0.4; cursor: not-allowed; }
+    .glass-input::placeholder {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+    .glass-input:disabled {
+        background: #f1f5f9;
+        color: #475569;
+        border-color: #e2e8f0;
+        opacity: 1;
+        cursor: not-allowed;
+    }
 
     .form-label {
-        color: #a0a0c0;
+        color: #1e293b;
         font-size: 13px;
         font-weight: 600;
         margin-bottom: 8px;
         display: block;
     }
 
-    .form-label .required { color: #ef4444; margin-left: 3px; }
+    .form-label .required {
+        color: #ef4444;
+        margin-left: 3px;
+    }
 
     .user-avatar-lg {
         width: 80px; height: 80px;
         border-radius: 50%;
-        background: linear-gradient(135deg, var(--primary), #a78bfa);
+        background: linear-gradient(135deg, var(--primary, #4f46e5), #6366f1);
         display: flex; align-items: center; justify-content: center;
         font-size: 32px; font-weight: 700; color: white;
         margin: 0 auto 16px;
-        box-shadow: 0 8px 25px rgba(102,126,234,0.4);
+        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
     }
 
     .page-breadcrumb {
         display: flex; align-items: center; gap: 8px;
-        margin-bottom: 24px; color: #6a6a8a; font-size: 14px;
+        margin-bottom: 24px; color: #64748b; font-size: 14px;
     }
-    .page-breadcrumb a { color: var(--primary); text-decoration: none; }
+    .page-breadcrumb a { color: var(--primary, #4f46e5); text-decoration: none; font-weight: 500; }
     .page-breadcrumb a:hover { text-decoration: underline; }
 
     .btn-submit {
-        background: linear-gradient(135deg, var(--primary), #a78bfa);
+        background: linear-gradient(135deg, var(--primary, #4f46e5), #6366f1);
         border: none; color: white;
         padding: 14px 32px; border-radius: 10px;
         font-size: 15px; font-weight: 600;
         cursor: pointer; transition: all 0.3s ease;
         width: 100%;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
     }
-    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35); }
 
     .info-badge {
         display: inline-flex; align-items: center; gap: 6px;
@@ -91,34 +106,35 @@
         border: 1px solid rgba(239,68,68,0.3);
         border-radius: 12px;
         padding: 20px;
-        background: rgba(239,68,68,0.05);
+        background: rgba(239,68,68,0.04);
         margin-top: 12px;
     }
 
     .danger-zone-title {
-        color: #ef4444; font-size: 13px; font-weight: 700;
+        color: #dc2626; font-size: 13px; font-weight: 700;
         text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;
     }
 
     .meta-row {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        padding: 10px 0; border-bottom: 1px solid #f1f5f9;
     }
     .meta-row:last-child { border-bottom: none; }
-    .meta-label { color: #6a6a8a; font-size: 12px; }
-    .meta-value { color: #c0c0e0; font-size: 13px; font-weight: 500; }
+    .meta-label { color: #64748b; font-size: 13px; }
+    .meta-value { color: #0f172a; font-size: 13px; font-weight: 600; }
 
     /* Reset Password Modal */
     .pwd-modal-overlay {
         display: none; position: fixed; inset: 0;
-        background: rgba(0,0,0,0.7); z-index: 9999;
+        background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 9999;
         align-items: center; justify-content: center;
     }
     .pwd-modal-overlay.show { display: flex; }
     .pwd-modal {
-        background: var(--card-bg);
-        border: 1px solid rgba(255,255,255,0.1);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 16px; padding: 32px; width: 460px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.15);
         animation: slideUp 0.3s ease;
     }
     @keyframes slideUp {
@@ -169,10 +185,15 @@
                         @error('phone') <div class="text-danger mt-1" style="font-size:12px;">{{ $message }}</div> @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Department</label>
-                        <input type="text" name="department" class="glass-input"
+                        <label class="form-label">Department / Academic Program</label>
+                        <input type="text" name="department" list="adminProgramsList" class="glass-input"
                                value="{{ old('department', $user->student->department ?? $user->faculty->department ?? '') }}"
-                               placeholder="e.g. Computer Science">
+                               placeholder="Select or enter program / department">
+                        <datalist id="adminProgramsList">
+                            @foreach(\App\Models\Student::PROGRAMS as $prog)
+                                <option value="{{ $prog }}">
+                            @endforeach
+                        </datalist>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Member ID</label>
@@ -227,8 +248,8 @@
             {{-- Avatar + Quick Info --}}
             <div class="form-card text-center">
                 <div class="user-avatar-lg">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
-                <h5 style="color:#e0e0e0; margin-bottom:4px;">{{ $user->name }}</h5>
-                <div style="color:#6a6a8a; font-size:13px; margin-bottom:16px;">{{ $user->email }}</div>
+                <h5 style="color:#0f172a; font-weight:700; margin-bottom:4px;">{{ $user->name }}</h5>
+                <div style="color:#64748b; font-size:13px; margin-bottom:16px;">{{ $user->email }}</div>
 
                 <div class="meta-row">
                     <span class="meta-label"><i class="bi bi-calendar3 me-1"></i>Joined</span>
@@ -253,11 +274,11 @@
                     <button type="submit" class="btn-submit">
                         <i class="bi bi-floppy me-2"></i>Save Changes
                     </button>
-                    <a href="{{ route('admin.users.show', $user) }}" class="btn btn-secondary text-center" style="padding:12px;border-radius:10px;">
+                    <a href="{{ route('admin.users.show', $user) }}" class="btn btn-outline-secondary text-center" style="padding:12px;border-radius:10px;font-weight:500;">
                         <i class="bi bi-arrow-left me-2"></i>Back to Profile
                     </a>
                     <button type="button" onclick="document.getElementById('resetPwdModal').classList.add('show')"
-                            class="btn btn-secondary text-center" style="padding:12px;border-radius:10px;border-color:rgba(234,179,8,0.3);color:#eab308;">
+                            class="btn btn-outline-warning text-center" style="padding:12px;border-radius:10px;font-weight:500;">
                         <i class="bi bi-key me-2"></i>Reset Password
                     </button>
                 </div>
@@ -270,12 +291,12 @@
                           onsubmit="return confirm('Permanently delete {{ addslashes($user->name) }}? This action cannot be undone.')">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn w-100" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px;">
+                        <button type="submit" class="btn w-100" style="background:rgba(239,68,68,0.1);color:#dc2626;border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px;font-weight:500;">
                             <i class="bi bi-trash me-2"></i>Delete This User
                         </button>
                     </form>
                     @else
-                    <p style="color:#6a6a8a;font-size:12px;">You cannot delete your own account.</p>
+                    <p style="color:#64748b;font-size:12px;margin:0;">You cannot delete your own account.</p>
                     @endif
                 </div>
             </div>
@@ -288,12 +309,12 @@
 <div class="pwd-modal-overlay" id="resetPwdModal">
     <div class="pwd-modal">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
-            <h5 style="color:var(--primary);margin:0;"><i class="bi bi-key me-2"></i>Reset Password</h5>
+            <h5 style="color:var(--primary, #4f46e5);margin:0;font-weight:700;"><i class="bi bi-key me-2"></i>Reset Password</h5>
             <button onclick="document.getElementById('resetPwdModal').classList.remove('show')"
-                    style="background:none;border:none;color:#6a6a8a;font-size:20px;cursor:pointer;">×</button>
+                    style="background:none;border:none;color:#64748b;font-size:22px;cursor:pointer;line-height:1;">×</button>
         </div>
-        <p style="color:#8a8a9a;font-size:13px;margin-bottom:20px;">
-            Set a new password for <strong style="color:#e0e0e0;">{{ $user->name }}</strong>.
+        <p style="color:#64748b;font-size:13px;margin-bottom:20px;">
+            Set a new password for <strong style="color:#0f172a;">{{ $user->name }}</strong>.
             The user will need to use this password on their next login.
         </p>
         <form action="{{ route('admin.users.reset-password', $user) }}" method="POST">
@@ -304,7 +325,7 @@
                     <input type="password" name="new_password" id="newPwdInput" class="glass-input"
                            placeholder="Min. 8 characters" required minlength="8">
                     <button type="button" onclick="togglePwd('newPwdInput', this)"
-                            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#6a6a8a;cursor:pointer;">
+                            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;">
                         <i class="bi bi-eye"></i>
                     </button>
                 </div>
@@ -315,7 +336,7 @@
                     <input type="password" name="new_password_confirmation" id="newPwdConfirm" class="glass-input"
                            placeholder="Repeat new password" required>
                     <button type="button" onclick="togglePwd('newPwdConfirm', this)"
-                            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#6a6a8a;cursor:pointer;">
+                            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;">
                         <i class="bi bi-eye"></i>
                     </button>
                 </div>
@@ -325,7 +346,7 @@
                     <i class="bi bi-check-lg me-2"></i>Reset Password
                 </button>
                 <button type="button" onclick="document.getElementById('resetPwdModal').classList.remove('show')"
-                        class="btn btn-secondary" style="padding:12px 20px;border-radius:10px;flex:1;">
+                        class="btn btn-outline-secondary" style="padding:12px 20px;border-radius:10px;flex:1;font-weight:500;">
                     Cancel
                 </button>
             </div>

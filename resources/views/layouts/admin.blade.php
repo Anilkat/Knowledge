@@ -433,13 +433,6 @@
                 </ul>
             </li>
 
-            <!-- Transactions -->
-            <li class="menu-item">
-                <a href="{{ route('admin.transactions.index') }}" class="menu-link {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
-                    <i class="bi bi-clock-history"></i> Transactions
-                </a>
-            </li>
-
             <!-- Settings -->
             <li class="menu-item">
                 <a href="{{ route('admin.settings.index') }}" class="menu-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
@@ -447,10 +440,10 @@
                 </a>
             </li>
 
-            <!-- Research -->
+            <!-- Project Reports -->
             <li class="menu-item">
-                <a href="{{ route('research.index') }}" class="menu-link {{ request()->routeIs('research.*') ? 'active' : '' }}">
-                    <i class="bi bi-file-earmark-pdf"></i> Research
+                <a href="{{ route('project.index') }}" class="menu-link {{ request()->routeIs('project.*', 'projects.*', 'research.*') ? 'active' : '' }}">
+                    <i class="bi bi-file-earmark-text"></i> Project Reports
                 </a>
             </li>
         </ul>
@@ -528,5 +521,21 @@
     </script>
 
     @yield('extra-js')
+    <script type="speculationrules">
+    {
+        "prefetch": [
+            {
+                "where": {
+                    "and": [
+                        { "href_matches": "/*" },
+                        { "not": { "href_matches": "/logout*" } },
+                        { "not": { "selector_matches": "[data-no-prefetch], [target=_blank]" } }
+                    ]
+                },
+                "eagerness": "moderate"
+            }
+        ]
+    }
+    </script>
 </body>
 </html>

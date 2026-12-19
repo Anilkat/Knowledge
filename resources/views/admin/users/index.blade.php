@@ -641,31 +641,20 @@
 @section('content')
 <div class="animate-fade-in">
 
-    {{-- Top Header Banner --}}
-    <div class="user-header-banner">
-        <div class="header-title-group">
-            <div class="header-icon-box">
-                <i class="bi bi-people-fill"></i>
-            </div>
-            <div>
-                <h2>User Directory & Accounts</h2>
-                <p>Manage system members, approval requests, roles, and security credentials.</p>
-            </div>
-        </div>
-        <div class="header-actions">
-            <a href="{{ route('admin.users.create') }}" class="btn-action-primary">
-                <i class="bi bi-person-plus-fill"></i> Add New User
-            </a>
-            <a href="{{ route('admin.users.pending') }}" class="btn-action-secondary">
-                <i class="bi bi-hourglass-split"></i> Pending Approvals
-                @if($stats['pending_count'] > 0)
-                    <span class="pulse-badge">{{ $stats['pending_count'] }}</span>
-                @endif
-            </a>
-            <a href="{{ route('admin.users.export', 'csv') }}" class="btn-action-secondary" title="Export users list to CSV">
-                <i class="bi bi-download"></i> Export CSV
-            </a>
-        </div>
+    {{-- Top Action Toolbar --}}
+    <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap mb-4">
+        <a href="{{ route('admin.users.create') }}" class="btn-action-primary">
+            <i class="bi bi-person-plus-fill"></i> Add New User
+        </a>
+        <a href="{{ route('admin.users.pending') }}" class="btn-action-secondary">
+            <i class="bi bi-hourglass-split"></i> Pending Approvals
+            @if($stats['pending_count'] > 0)
+                <span class="pulse-badge">{{ $stats['pending_count'] }}</span>
+            @endif
+        </a>
+        <a href="{{ route('admin.users.export', 'csv') }}" class="btn-action-secondary" title="Export users list to CSV">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
     </div>
 
     {{-- Stats Cards --}}
@@ -725,13 +714,13 @@
     <div class="search-filter-card">
         <form method="GET" action="{{ route('admin.users.index') }}">
             <div class="search-filter-grid">
-                <div>
+                <!-- <div>
                     <label class="filter-group-label">Search Query</label>
                     <div class="filter-input-wrap">
                         <i class="bi bi-search filter-input-icon"></i>
                         <input type="text" name="search" class="custom-filter-input" placeholder="Search by name, email, phone, or Member ID..." value="{{ request('search') }}">
                     </div>
-                </div>
+                </div> -->
 
                 <div>
                     <label class="filter-group-label">Approval Status</label>

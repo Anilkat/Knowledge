@@ -86,6 +86,11 @@ class GlobalSearchController extends Controller
                     }
                 });
             }
+            $user = Auth::user();
+            $shouldFilter = $user && ($user->hasRole('student') || $user->hasRole('faculty'));
+            if ($shouldFilter) {
+                \App\Support\AcademicProgramManager::applyBookProgramFilter($booksQuery, $user);
+            }
             $books = $booksQuery->limit(30)->get();
 
             // Search Research Papers
@@ -97,6 +102,9 @@ class GlobalSearchController extends Controller
                   ->orWhere('abstract', 'like', "%{$query}%")
                   ->orWhere('doi', 'like', "%{$query}%");
             });
+            if ($shouldFilter) {
+                \App\Support\AcademicProgramManager::applyPaperProgramFilter($papersQuery, $user);
+            }
             $papers = $papersQuery->limit(30)->get();
 
             // Search Members / Users (handles MEM0008, MEM-0008, LIB-2026-00008, email, name, user ID)
@@ -248,6 +256,12 @@ class GlobalSearchController extends Controller
             });
         }
 
+        $user = Auth::user();
+        $shouldFilter = $user && ($user->hasRole('student') || $user->hasRole('faculty'));
+        if ($shouldFilter) {
+            \App\Support\AcademicProgramManager::applyBookProgramFilter($booksQuery, $user);
+        }
+
         $books = $booksQuery->limit(4)->get()->map(function($b) use ($query) {
             $pubStr = $b->publisher ? (' • ' . $b->publisher->name) : '';
             $locStr = $b->location ? (' • ' . ($b->location->shelf ?? '') . ' (' . ($b->location->rack ?? '') . ')') : '';
@@ -267,11 +281,15 @@ class GlobalSearchController extends Controller
         });
 
         // Papers (Top 3)
-        $papers = ResearchPaper::where(function($q) use ($query) {
+        $papersQuery = ResearchPaper::where(function($q) use ($query) {
                 $q->where('title', 'like', "%{$query}%")
                   ->orWhere('authors', 'like', "%{$query}%")
                   ->orWhere('department', 'like', "%{$query}%");
-            })
+            });
+        if ($isStudent) {
+            \App\Support\AcademicProgramManager::applyPaperProgramFilter($papersQuery, $user);
+        }
+        $papers = $papersQuery
             ->limit(3)
             ->get()
             ->map(function($p) {
@@ -279,8 +297,8 @@ class GlobalSearchController extends Controller
                     'id' => $p->id,
                     'title' => $p->title,
                     'subtitle' => ($p->authors ? $p->authors . ' • ' : '') . ($p->department ?? 'Research'),
-                    'url' => route('research.show', $p->id),
-                    'badge' => 'Paper',
+                    'url' => route('project.show', $p->id),
+                    'badge' => 'Project',
                     'badge_class' => 'bg-info'
                 ];
             });

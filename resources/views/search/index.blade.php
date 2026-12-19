@@ -4,16 +4,26 @@
 @section('content')
 <style>
     .search-header-card {
-        background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(16, 185, 129, 0.08));
-        border-radius: 16px;
+        background: var(--bg-card, #ffffff);
+        border-radius: var(--radius, 16px);
         padding: 28px;
-        border: 1px solid rgba(79, 70, 229, 0.15);
+        border: 1px solid var(--border-subtle, #e2e8f0);
         margin-bottom: 24px;
+        box-shadow: var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.03));
+        position: relative;
+        overflow: hidden;
+    }
+    .search-header-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary, #4f46e5), var(--accent, #06d6a0), var(--primary-light, #6366f1));
     }
     .result-card {
-        background: #ffffff;
+        background: var(--bg-card, #ffffff);
         border-radius: 14px;
-        border: 1px solid #f1f5f9;
+        border: 1px solid var(--border-subtle, #e2e8f0);
         padding: 18px 22px;
         margin-bottom: 14px;
         transition: all 0.2s ease;
@@ -22,32 +32,34 @@
     .result-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 6px 16px rgba(0,0,0,0.06);
-        border-color: #e2e8f0;
+        border-color: rgba(79, 70, 229, 0.3);
     }
     .nav-pills-custom .nav-link {
-        color: #64748b;
+        color: var(--text-muted, #64748b);
         font-weight: 600;
         border-radius: 30px;
         padding: 8px 18px;
         font-size: 0.88rem;
+        transition: all 0.2s ease;
     }
     .nav-pills-custom .nav-link.active {
-        background-color: #4f46e5;
+        background-color: var(--primary, #4f46e5);
         color: #ffffff;
+        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
     }
 </style>
 
 <div class="search-header-card">
     <form action="{{ route('global.search') }}" method="GET" class="d-flex gap-2 align-items-center">
         <div class="position-relative flex-grow-1">
-            <input type="text" name="q" value="{{ $query }}" placeholder="Search books, ISBN, member ID (MEM0008), papers..." class="form-control form-control-lg border-0 shadow-sm rounded-pill px-4 pe-5" style="font-size: 1rem; background: #ffffff;">
+            <input type="text" name="q" value="{{ $query }}" placeholder="Search books, ISBN, member ID (MEM0008), papers..." class="form-control form-control-lg rounded-pill px-4 pe-5" style="font-size: 1rem; background: #f8fafc; border: 1px solid var(--border-subtle, #e2e8f0); color: var(--text-primary, #1e293b);">
             @if(!empty($query))
                 <a href="{{ route('global.search') }}" class="position-absolute end-0 top-50 translate-middle-y me-3 text-secondary text-decoration-none" title="Clear">
                     <i class="bi bi-x-circle-fill"></i>
                 </a>
             @endif
         </div>
-        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-4 fw-bold d-flex align-items-center gap-2">
+        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-4 fw-bold d-flex align-items-center gap-2" style="background: linear-gradient(135deg, var(--primary, #4f46e5), #6366f1); border: none; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);">
             <i class="bi bi-search"></i> Search
         </button>
     </form>
@@ -209,7 +221,7 @@
                                 Authors: {{ $paper->authors ?? 'N/A' }} • Dept: {{ $paper->department ?? 'General' }}
                             </div>
                         </div>
-                        <a href="{{ route('research.show', $paper->id) }}" class="btn btn-sm btn-outline-info rounded-pill px-3">Read Paper</a>
+                        <a href="{{ route('project.show', $paper->id) }}" class="btn btn-sm btn-outline-info rounded-pill px-3">View Project</a>
                     </div>
                 @endforeach
             @endif
@@ -303,10 +315,10 @@
                         Authors: {{ $paper->authors ?? 'N/A' }} • Department: {{ $paper->department ?? 'General' }}
                     </div>
                 </div>
-                <a href="{{ route('research.show', $paper->id) }}" class="btn btn-sm btn-info text-white rounded-pill px-3">Read Paper</a>
+                <a href="{{ route('project.show', $paper->id) }}" class="btn btn-sm btn-info text-white rounded-pill px-3">View Project</a>
             </div>
         @empty
-            <div class="text-center py-4 text-muted">No matching research papers found.</div>
+            <div class="text-center py-4 text-muted">No matching projects or reports found.</div>
         @endforelse
     </div>
 

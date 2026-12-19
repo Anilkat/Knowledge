@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use App\Models\BackupLog;
+use App\Models\Fine;
+use App\Services\BackupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -88,7 +90,13 @@ class SettingController extends Controller
             Setting::set($key, $value, 'numeric', 'fines');
         }
 
-        return redirect()->back()->with('success', 'Fine settings updated.');
+        // Also synchronize fine_rate with fine_per_day
+        Setting::set('fine_rate', $validated['fine_per_day'], 'numeric', 'fines');
+
+        // Automatically recalculate all unpaid fines for student and staff based on due dates
+        $recalculated = Fine::recalculateAllFines();
+
+        return redirect()->back()->with('success', "Fine settings updated. {$recalculated} student and staff fine record(s) automatically updated based on due date.");
     }
 
     /**
@@ -96,9 +104,14 @@ class SettingController extends Controller
      */
     public function updateNotifications(Request $request)
     {
+        $request->merge([
+            'enable_email_notifications' => $request->boolean('enable_email_notifications'),
+            'enable_sms_notifications' => $request->boolean('enable_sms_notifications'),
+        ]);
+
         $validated = $request->validate([
-            'enable_email_notifications' => 'boolean',
-            'enable_sms_notifications' => 'boolean',
+            'enable_email_notifications' => 'nullable|boolean',
+            'enable_sms_notifications' => 'nullable|boolean',
             'twilio_account_sid' => 'nullable|string',
             'twilio_auth_token' => 'nullable|string',
             'smtp_host' => 'nullable|string',
@@ -106,6 +119,9 @@ class SettingController extends Controller
             'smtp_username' => 'nullable|string',
             'smtp_password' => 'nullable|string',
         ]);
+
+        $validated['enable_email_notifications'] = $request->boolean('enable_email_notifications');
+        $validated['enable_sms_notifications'] = $request->boolean('enable_sms_notifications');
 
         foreach ($validated as $key => $value) {
             Setting::set($key, $value, is_bool($value) ? 'boolean' : 'string', 'notifications');
@@ -119,11 +135,17 @@ class SettingController extends Controller
      */
     public function updateIntegrations(Request $request)
     {
+        $request->merge([
+            'isbn_api_enabled' => $request->boolean('isbn_api_enabled'),
+        ]);
+
         $validated = $request->validate([
             'openai_api_key' => 'nullable|string',
             'barcode_scanner_type' => 'nullable|string',
-            'isbn_api_enabled' => 'boolean',
+            'isbn_api_enabled' => 'nullable|boolean',
         ]);
+
+        $validated['isbn_api_enabled'] = $request->boolean('isbn_api_enabled');
 
         foreach ($validated as $key => $value) {
             Setting::set($key, $value, is_bool($value) ? 'boolean' : 'string', 'integrations');
@@ -135,30 +157,13 @@ class SettingController extends Controller
     /**
      * Trigger manual backup
      */
-    public function backup(Request $request)
+    public function backup(Request $request, BackupService $backupService)
     {
         try {
-            $backupName = 'backup_' . now()->format('Y-m-d_H-i-s');
-            $backupPath = storage_path("backups/{$backupName}.zip");
+            $backup = $backupService->createBackup('manual');
 
-            // Here you would implement actual backup logic
-            // For now, create a placeholder
-            if (!is_dir(storage_path('backups'))) {
-                mkdir(storage_path('backups'), 0755, true);
-            }
-
-            BackupLog::create([
-                'filename' => "{$backupName}.zip",
-                'path' => $backupPath,
-                'size' => 0,
-                'type' => 'manual',
-                'status' => 'completed',
-                'started_at' => now(),
-                'completed_at' => now(),
-            ]);
-
-            return redirect()->back()->with('success', 'Backup created successfully.');
-        } catch (\Exception $e) {
+            return redirect()->back()->with('success', "Database backup created successfully ({$backup->file_size}).");
+        } catch (\Throwable $e) {
             return redirect()->back()->with('error', 'Backup failed: ' . $e->getMessage());
         }
     }
@@ -166,15 +171,28 @@ class SettingController extends Controller
     /**
      * Download backup
      */
-    public function downloadBackup($id)
+    public function downloadBackup($id, BackupService $backupService)
     {
         $backup = BackupLog::find($id);
 
-        if (!$backup || !Storage::disk('local')->exists($backup->path)) {
-            return redirect()->back()->with('error', 'Backup file not found.');
+        if (!$backup) {
+            return redirect()->back()->with('error', 'Backup record not found.');
         }
 
-        return Storage::download($backup->path);
+        try {
+            $filePath = $backupService->resolveOrGenerateZip($backup);
+
+            if (!file_exists($filePath)) {
+                return redirect()->back()->with('error', 'Backup file could not be found or generated.');
+            }
+
+            return response()->download($filePath, $backup->filename, [
+                'Content-Type' => 'application/zip',
+                'Content-Disposition' => 'attachment; filename="' . $backup->filename . '"'
+            ]);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Download failed: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -185,10 +203,22 @@ class SettingController extends Controller
         $backup = BackupLog::find($id);
 
         if ($backup) {
-            Storage::delete($backup->path);
+            $possiblePaths = [
+                storage_path('app/' . $backup->path),
+                storage_path('app/backups/' . $backup->filename),
+                storage_path('backups/' . $backup->filename),
+                $backup->path,
+            ];
+
+            foreach ($possiblePaths as $p) {
+                if (!empty($p) && file_exists($p)) {
+                    @unlink($p);
+                }
+            }
+
             $backup->delete();
         }
 
-        return redirect()->back()->with('success', 'Backup deleted.');
+        return redirect()->back()->with('success', 'Backup archive deleted successfully.');
     }
 }

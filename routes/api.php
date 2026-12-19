@@ -259,27 +259,35 @@ Route::middleware('auth:web')->group(function () {
         ]);
     });
 
-    // Fetch async book recommendations
+    // Fetch book recommendations
     Route::get('/recommendations/books', function (Request $request) {
         $user = Auth::user();
-        $recommendations = \Illuminate\Support\Facades\Cache::get("recommendations:books:{$user->id}", []);
+        if (!$user) {
+            return response()->json(['success' => false, 'recommendations' => [], 'is_ready' => false], 401);
+        }
+        $recService = app(\App\Services\RecommendationService::class);
+        $recommendations = $recService->getRecommendedBooks($user);
         
         return response()->json([
             'success' => true,
             'recommendations' => $recommendations,
-            'is_ready' => !empty($recommendations),
+            'is_ready' => true,
         ]);
     });
 
-    // Fetch async paper recommendations
+    // Fetch paper recommendations
     Route::get('/recommendations/papers', function (Request $request) {
         $user = Auth::user();
-        $recommendations = \Illuminate\Support\Facades\Cache::get("recommendations:papers:{$user->id}", []);
+        if (!$user) {
+            return response()->json(['success' => false, 'recommendations' => [], 'is_ready' => false], 401);
+        }
+        $recService = app(\App\Services\RecommendationService::class);
+        $recommendations = $recService->getRecommendedPapers($user);
         
         return response()->json([
             'success' => true,
             'recommendations' => $recommendations,
-            'is_ready' => !empty($recommendations),
+            'is_ready' => true,
         ]);
     });
 });

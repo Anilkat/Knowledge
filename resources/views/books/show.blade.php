@@ -15,6 +15,9 @@
                 <a href="{{ route('books.edit', $book->id) }}" class="btn-primary-glow" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                     <i class="bi bi-pencil-square"></i> Edit Book
                 </a>
+                <button type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#deleteBookModal">
+                    <i class="bi bi-trash3-fill"></i> Delete Book
+                </button>
             @endif
         </div>
     </div>
@@ -28,7 +31,11 @@
                 <!-- Book Cover -->
                 <div class="mx-auto mb-4 d-flex flex-column align-items-center justify-content-center" style="width: 170px; height: 235px; background: linear-gradient(135deg, #1e40af, #2563eb, #3b82f6); border: 2px solid #60a5fa; border-radius: 14px; overflow: hidden; position: relative; box-shadow: 0 8px 24px rgba(37, 99, 235, 0.3);">
                     @if($book->cover_image)
-                        <img src="{{ asset('storage/' . $book->cover_image) }}" style="width: 100%; height: 100%; object-fit: cover;" alt="Cover">
+                        <img src="{{ asset('storage/' . $book->cover_image) }}" style="width: 100%; height: 100%; object-fit: cover;" alt="Cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div style="display: none;" class="flex-column align-items-center justify-content-center w-100 h-100">
+                            <i class="bi bi-book text-white mb-2" style="font-size: 3.5rem;"></i>
+                            <span class="text-white fw-bold text-uppercase px-2 text-center" style="font-size: 0.68rem; letter-spacing: 0.05em; text-shadow: 0 1px 3px rgba(0,0,0,0.4);">{{ $book->category?->name ?? 'Library Book' }}</span>
+                        </div>
                     @else
                         <i class="bi bi-book text-white mb-2" style="font-size: 3.5rem;"></i>
                         <span class="text-white fw-bold text-uppercase px-2 text-center" style="font-size: 0.68rem; letter-spacing: 0.05em; text-shadow: 0 1px 3px rgba(0,0,0,0.4);">{{ $book->category?->name ?? 'Library Book' }}</span>
@@ -60,21 +67,55 @@
 
                 <!-- Tags -->
                 <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
-                    <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--primary-light); font-size: 0.72rem; padding: 6px 12px;">{{ $book->subject->name }}</span>
-                    <span class="badge" style="background: rgba(6, 214, 160, 0.12); color: var(--accent); font-size: 0.72rem; padding: 6px 12px;">{{ $book->category->name }}</span>
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.12); color: var(--primary-light); font-size: 0.72rem; padding: 6px 12px;">{{ $book->subject?->name ?? 'General' }}</span>
+                    <span class="badge" style="background: rgba(6, 214, 160, 0.12); color: var(--accent); font-size: 0.72rem; padding: 6px 12px;">{{ $book->category?->name ?? 'Book' }}</span>
+                    @if($book->department)
+                        <span class="badge" style="background: rgba(14, 165, 233, 0.12); color: #0369a1; font-size: 0.72rem; padding: 6px 12px;"><i class="bi bi-building me-1"></i>{{ $book->department->name }}</span>
+                    @endif
                 </div>
 
-                <!-- Reserve Button -->
+                <!-- Reserve Button & Lifecycle Status -->
                 @if(Auth::user()->hasRole('student') || Auth::user()->hasRole('faculty'))
-                    <form method="POST" action="{{ route('circulation.reserve') }}">
-                        @csrf
-                        <input type="hidden" name="book_id" value="{{ $book->id }}">
-                        <button type="submit" class="btn-primary-glow w-100 d-flex align-items-center justify-content-center gap-2" {{ $book->available_copies == 0 ? 'disabled' : '' }}>
-                            <i class="bi bi-bookmark-plus"></i> Place Reservation
-                        </button>
-                    </form>
-                    @if($book->available_copies == 0)
-                        <small class="text-muted mt-2 d-block">This book is currently out of stock.</small>
+                    @php
+                        $userReservation = \App\Models\Reservation::where('book_id', $book->id)
+                            ->where('user_id', Auth::id())
+                            ->whereIn('status', ['pending', 'reserved', 'hold'])
+                            ->first();
+                    @endphp
+
+                    @if($userReservation)
+                        @if($userReservation->status === 'pending')
+                            <div class="p-3 text-center rounded-3 mb-2" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25);">
+                                <span class="badge-status badge-pending d-inline-block mb-1">
+                                    <i class="bi bi-hourglass-split me-1"></i> Pending Review
+                                </span>
+                                <div class="small text-secondary">Your reservation request is in queue for librarian check.</div>
+                                <a href="{{ route('student.library.reserved') }}" class="btn btn-sm btn-outline-warning mt-2" style="font-size: 0.75rem;">
+                                    Track Reservation
+                                </a>
+                            </div>
+                        @else
+                            <div class="p-3 text-center rounded-3 mb-2" style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25);">
+                                <span class="badge-status badge-reserved d-inline-block mb-1">
+                                    <i class="bi bi-pin-map-fill me-1"></i> Ready for Pickup!
+                                </span>
+                                <div class="small fw-semibold text-primary">On hold at circulation desk until {{ \Carbon\Carbon::parse($userReservation->expiry_date)->format('M d, Y') }}.</div>
+                                <a href="{{ route('student.library.reserved') }}" class="btn btn-sm btn-primary-glow text-white mt-2" style="font-size: 0.75rem;">
+                                    View Pickup Details
+                                </a>
+                            </div>
+                        @endif
+                    @else
+                        <form method="POST" action="{{ route('circulation.reserve') }}">
+                            @csrf
+                            <input type="hidden" name="book_id" value="{{ $book->id }}">
+                            <button type="submit" class="btn-primary-glow w-100 d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-bookmark-plus"></i> Place Reservation
+                            </button>
+                        </form>
+                        @if($book->available_copies == 0)
+                            <small class="text-muted mt-2 d-block text-center">Currently all copies checked out. Reservation queues you for the next return.</small>
+                        @endif
                     @endif
                 @endif
             </div>
@@ -265,6 +306,58 @@
         </div>
     </div>
 </div>
+
+@if(Auth::user()->hasRole(['admin', 'librarian']))
+<!-- Delete Book Confirmation Modal -->
+<div class="modal fade" id="deleteBookModal" tabindex="-1" aria-labelledby="deleteBookModalLabel" aria-hidden="true" style="backdrop-filter: blur(8px);">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0" style="background: #ffffff; border-radius: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
+            <div class="modal-header border-bottom p-4" style="border-color: #f1f5f9 !important;">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(239, 68, 68, 0.12); color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
+                        <i class="bi bi-trash3-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="deleteBookModalLabel">Delete Book</h5>
+                        <p class="text-secondary small mb-0">Permanently remove book from library catalog</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="deleteBookForm" method="POST" action="{{ route('books.destroy', $book->id) }}">
+                @csrf
+                @method('DELETE')
+                <div class="modal-body p-4">
+                    <p class="text-dark mb-2">Are you sure you want to remove <strong>"{{ $book->title }}"</strong> from the catalog?</p>
+                    
+                    <div class="mb-3 p-2 px-3 rounded-2 d-flex align-items-center justify-content-between" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <span class="small text-muted font-monospace"><i class="bi bi-tag me-1"></i>Book Code: <strong class="text-dark">{{ $book->book_code ?? 'N/A' }}</strong></span>
+                        <span class="badge bg-secondary-subtle text-secondary font-monospace">{{ $book->copies?->count() ?? $book->total_copies ?? 1 }} {{ ($book->copies?->count() ?? $book->total_copies ?? 1) == 1 ? 'Copy' : 'Copies' }}</span>
+                    </div>
+
+                    <div class="p-3 mb-2 rounded-3" style="background: #fef2f2; border: 1px solid #fee2e2;">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi bi-exclamation-triangle-fill text-danger mt-1"></i>
+                            <div class="small text-danger">
+                                <strong>Warning:</strong> This action will delete the book catalog record and all associated copy barcode records. Any past completed borrow records will be purged. This action cannot be undone.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2" style="font-size: 0.76rem;">
+                        <i class="bi bi-info-circle me-1 text-primary"></i> Books with copies currently checked out to patrons cannot be removed until returned.
+                    </div>
+                </div>
+                <div class="modal-footer border-top p-3" style="border-color: #f1f5f9 !important;">
+                    <button type="button" class="btn btn-sm btn-light fw-bold px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-danger fw-bold px-4 d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-trash-fill"></i> Permanently Delete
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
 
 <!-- Print Styles for Crisp Thermal / Sticker Printing -->
 <style>
